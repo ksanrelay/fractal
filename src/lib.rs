@@ -1,0 +1,3 @@
+//! The Fractal engine: models, solvers and chaos measurements.
+//!
+//! The same code runs in the command line program and, compiled to WebAssembly, in the lab.

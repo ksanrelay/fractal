@@ -1,0 +1,17 @@
+[package]
+name = "fractal"
+version = "0.1.0"
+edition = "2021"
+description = "A studio for chaos: explore strange attractors, bifurcations and Lyapunov exponents on your own machine."
+authors = ["Ksan Relay"]
+license = "MIT"
+repository = "https://github.com/ksanrelay/fractal"
+homepage = "https://fractal.ksanrelay.in"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+strip = true
+lto = "thin"
