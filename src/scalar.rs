@@ -31,3 +31,63 @@ impl Scalar for f64 {
         value
     }
 }
+
+/// A value together with its derivative.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dual {
+    pub v: f64,
+    pub d: f64,
+}
+
+impl Dual {
+    pub fn new(v: f64, d: f64) -> Self {
+        Dual { v, d }
+    }
+}
+
+impl Scalar for Dual {
+    fn constant(value: f64) -> Self {
+        Dual::new(value, 0.0)
+    }
+    fn value(self) -> f64 {
+        self.v
+    }
+    fn chain(self, value: f64, slope: f64) -> Self {
+        Dual::new(value, slope * self.d)
+    }
+}
+
+impl Add for Dual {
+    type Output = Dual;
+    fn add(self, o: Dual) -> Dual {
+        Dual::new(self.v + o.v, self.d + o.d)
+    }
+}
+
+impl Sub for Dual {
+    type Output = Dual;
+    fn sub(self, o: Dual) -> Dual {
+        Dual::new(self.v - o.v, self.d - o.d)
+    }
+}
+
+impl Mul for Dual {
+    type Output = Dual;
+    fn mul(self, o: Dual) -> Dual {
+        Dual::new(self.v * o.v, self.d * o.v + self.v * o.d)
+    }
+}
+
+impl Div for Dual {
+    type Output = Dual;
+    fn div(self, o: Dual) -> Dual {
+        Dual::new(self.v / o.v, (self.d * o.v - self.v * o.d) / (o.v * o.v))
+    }
+}
+
+impl Neg for Dual {
+    type Output = Dual;
+    fn neg(self) -> Dual {
+        Dual::new(-self.v, -self.d)
+    }
+}
