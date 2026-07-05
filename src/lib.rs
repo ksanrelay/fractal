@@ -3,3 +3,5 @@
 //! The same code runs in the command line program and, compiled to WebAssembly, in the lab.
 
 pub mod scalar;
+
+pub mod expr;
