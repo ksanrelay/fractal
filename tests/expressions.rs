@@ -20,3 +20,11 @@ fn follows_the_usual_order_of_operations() {
     assert_eq!(value("2^-1"), 0.5);
     assert_eq!(value("1.5e2 - 5e-1"), 149.5);
 }
+
+#[test]
+fn knows_functions_and_constants() {
+    assert!((value("sin(pi / 6)") - 0.5).abs() < 1e-15);
+    assert_eq!(value("ln(e)"), 1.0);
+    assert_eq!(value("max(2, min(5, 3))"), 3.0);
+    assert_eq!(value("mod(-1, 4)"), 3.0);
+}
