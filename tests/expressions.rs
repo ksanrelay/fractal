@@ -28,3 +28,13 @@ fn knows_functions_and_constants() {
     assert_eq!(value("max(2, min(5, 3))"), 3.0);
     assert_eq!(value("mod(-1, 4)"), 3.0);
 }
+
+#[test]
+fn points_at_mistakes() {
+    assert_eq!(mistake("x + y"), (4, "`y` is not defined".into()));
+    assert_eq!(mistake("x * (x + 1").0, 10);
+    assert_eq!(mistake("x $ 2"), (2, "`$` does not belong in an equation".into()));
+    assert_eq!(mistake("sin(x, x)").1, "`sin` takes 1 value(s), not 2");
+    assert_eq!(mistake("x +").1, "the equation stops too early");
+    assert_eq!(mistake("2 x").1, "did not expect anything here");
+}
