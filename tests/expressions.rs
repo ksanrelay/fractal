@@ -63,3 +63,9 @@ fn derivatives_match_finite_differences() {
         assert!((exact - rough).abs() < 1e-7, "{text}: {exact} against {rough}");
     }
 }
+
+#[test]
+fn refuses_equations_that_are_nested_too_deeply() {
+    let text = format!("{}1{}", "1 + (".repeat(40), ")".repeat(40));
+    assert!(Expr::compile(&text, &|_| None).is_err());
+}
