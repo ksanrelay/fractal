@@ -5,3 +5,5 @@
 pub mod scalar;
 
 pub mod expr;
+
+pub mod solver;
