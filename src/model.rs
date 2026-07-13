@@ -457,6 +457,30 @@ impl Model {
         let clock = self.dim() + self.params.len() + self.lets.len();
         self.rules.iter().chain(&self.lets).any(|e| e.reads(clock))
     }
+
+    /// The file again, with the current parameters, start and solver written in.
+    pub fn source(&self) -> String {
+        let mut lines = self.lines.clone();
+        for p in &self.params {
+            lines[p.line] =
+                format!("param {} = {} from {} to {}", p.name, p.value, p.from, p.to);
+        }
+        let start: Vec<String> =
+            self.vars.iter().zip(&self.start).map(|(v, x)| format!("{v} = {x}")).collect();
+        let start = format!("start {}", start.join(", "));
+        match self.start_line {
+            Some(line) => lines[line] = start,
+            None => lines.push(start),
+        }
+        if self.kind == Kind::Flow {
+            let solve = format!("solve {} step {}", self.method.name(), self.step);
+            match self.solve_line {
+                Some(line) => lines[line] = solve,
+                None => lines.push(solve),
+            }
+        }
+        lines.join("\n") + "\n"
+    }
 }
 
 /// `rho = 28 from 0 to 60`. Without a range, one is guessed around the value.
