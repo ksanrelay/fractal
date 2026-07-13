@@ -6,4 +6,6 @@ pub mod scalar;
 
 pub mod expr;
 
+pub mod model;
+
 pub mod solver;
