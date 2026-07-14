@@ -76,3 +76,20 @@ impl<'a> Orbit<'a> {
 pub fn steps(model: &Model, time: f64) -> usize {
     (time / model.step).round().max(0.0) as usize
 }
+
+/// Every recorded state of a run, one row per step, with time first.
+pub fn trace(model: &Model) -> Vec<Vec<f64>> {
+    let mut orbit = Orbit::new(model);
+    orbit.settle();
+    let mut rows = Vec::new();
+    for _ in 0..=steps(model, model.run) {
+        if orbit.escaped() {
+            break;
+        }
+        let mut row = vec![orbit.t];
+        row.extend(&orbit.x);
+        rows.push(row);
+        orbit.advance();
+    }
+    rows
+}
