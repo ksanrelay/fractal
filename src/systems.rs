@@ -1,8 +1,9 @@
 //! The systems that come with Fractal. Each one is an ordinary `.fractal` file.
 
 /// The short name used in commands and links, and the file itself.
-pub const ALL: [(&str, &str); 1] = [
+pub const ALL: [(&str, &str); 2] = [
     ("lorenz", include_str!("../systems/lorenz.fractal")),
+    ("rossler", include_str!("../systems/rossler.fractal")),
 ];
 
 pub fn find(name: &str) -> Option<&'static str> {

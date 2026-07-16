@@ -1,0 +1,20 @@
+name Rössler
+about One gentle spiral and a single fold. Otto Rössler, 1976.
+
+param a = 0.2 from 0 to 0.4
+param b = 0.2 from 0 to 1
+param c = 5.7 from 1 to 14
+
+x' = -y - z
+y' = x + a * y
+z' = b + z * (x - c)
+
+start x = 1, y = 1, z = 0
+view x, y, z
+solve rk4 step 0.02
+run 320 skip 200
+
+find exponents
+find dimension
+find section x = 0
+find sweep c from 2 to 8 watch x
