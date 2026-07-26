@@ -1,0 +1,22 @@
+name Chua
+about The first electronic circuit built to be chaotic. Leon Chua, 1983.
+
+param alpha = 15.6 from 8 to 17
+param beta = 28 from 20 to 50
+param m0 = -1.143 from -1.4 to -1
+param m1 = -0.714 from -0.9 to -0.5
+
+let g = m1 * x + (m0 - m1) / 2 * (abs(x + 1) - abs(x - 1))
+x' = alpha * (y - x - g)
+y' = x - y + z
+z' = -beta * y
+
+start x = 0.7, y = 0, z = 0
+view x, 5 * y, z
+solve rk4 step 0.008
+run 170 skip 40
+
+find exponents
+find dimension
+find section y = 0
+find sweep beta from 25 to 50 watch x
