@@ -1,0 +1,20 @@
+name Duffing
+about A springy beam between two magnets, shaken by a steady beat. Georg Duffing, 1918.
+
+param delta = 0.3 from 0 to 0.6
+param gamma = 0.5 from 0 to 0.8
+param omega = 1.2 from 0.6 to 1.8
+
+x' = v
+v' = x - x^3 - delta * v + gamma * cos(omega * t)
+
+# Time runs around a ring, so one turn is one beat.
+start x = 1, v = 0
+view (3.2 + x) * cos(omega * t), (3.2 + x) * sin(omega * t), 1.2 * v
+solve rk4 step 0.02
+run 500 skip 100
+
+find exponents
+find dimension
+find section every 2 * pi / omega
+find sweep gamma from 0.2 to 0.65 watch x
