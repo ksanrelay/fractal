@@ -1,0 +1,24 @@
+name Double pendulum
+about One pendulum hanging from another. The shape is the path of the lower weight.
+
+param g = 9.81 from 1 to 20
+param m = 1 from 0.2 to 3
+
+# Angles a and b, with their momenta p and q. The upper weight is 1, the lower is m.
+let c = cos(a - b)
+let u = (p - q * c) / (1 + m - m * c^2)
+let w = ((1 + m) * q / m - p * c) / (1 + m - m * c^2)
+let pull = m * u * w * sin(a - b)
+a' = u
+b' = w
+p' = -pull - (1 + m) * g * sin(a)
+q' = pull - m * g * sin(b)
+
+start a = 2, b = 2.4, p = 0, q = 0
+view sin(a) + sin(b), 0.12 * w, -cos(a) - cos(b)
+solve midpoint step 0.004
+run 90
+
+find exponents
+find section a = 0
+find sweep m from 0.2 to 3 watch p
