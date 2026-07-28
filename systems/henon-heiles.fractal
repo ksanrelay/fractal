@@ -1,0 +1,18 @@
+name Hénon-Heiles
+about A star moving inside a galaxy. Its energy never changes. Michel Hénon and Carl Heiles, 1964.
+
+param k = 1 from 0 to 1.05
+
+x' = u
+y' = v
+u' = -x - 2 * k * x * y
+v' = -y - k * (x^2 - y^2)
+
+start x = 0, y = -0.15, u = 0.5, v = 0
+view x, u, y
+solve midpoint step 0.03
+run 700
+
+find exponents
+find section x = 0
+find sweep k from 0.5 to 1.05 watch y
