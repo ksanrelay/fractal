@@ -1,0 +1,19 @@
+name Three bodies
+about A small craft near the Earth and the Moon. This closed path was found by Richard Arenstorf in the 1960s.
+
+param mu = 0.012277471 from 0.001 to 0.05
+
+let r = sqrt((x + mu)^2 + y^2)^3
+let s = sqrt((x - 1 + mu)^2 + y^2)^3
+x' = u
+y' = v
+u' = x + 2 * v - (1 - mu) * (x + mu) / r - mu * (x - 1 + mu) / s
+v' = y - 2 * u - (1 - mu) * y / r - mu * y / s
+
+# The view turns with the Moon, so both large bodies stay in place.
+start x = 0.994, y = 0, u = 0, v = -2.00158510637908
+view x, 0.08 * u, y
+solve rk45 step 0.002
+run 17.065
+
+find section y = 0
