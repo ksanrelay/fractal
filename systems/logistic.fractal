@@ -1,0 +1,15 @@
+name Logistic map
+about Rabbits next year from rabbits this year. Robert May showed in 1976 that this is enough for chaos.
+
+param r = 3.9 from 1 to 4
+
+x -> r * x * (1 - x)
+
+# Three generations in a row, so the shape of the rule becomes visible.
+start x = 0.4
+view x, r * x * (1 - x), r * (r * x * (1 - x)) * (1 - r * x * (1 - x))
+run 12000 skip 500
+
+find exponents
+find dimension
+find sweep r from 2.5 to 4 watch x
