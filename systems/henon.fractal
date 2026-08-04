@@ -1,0 +1,16 @@
+name Hénon map
+about Stretch, fold, repeat. Every band is made of thinner bands. Michel Hénon, 1976.
+
+param a = 1.4 from 0.8 to 1.42
+param b = 0.3 from 0 to 0.4
+
+x -> 1 - a * x^2 + y
+y -> b * x
+
+start x = 0.1, y = 0.1
+view x, 0, 2 * y
+run 24000 skip 500
+
+find exponents
+find dimension
+find sweep a from 0.9 to 1.42 watch x
