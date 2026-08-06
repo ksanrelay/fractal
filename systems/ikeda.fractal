@@ -1,0 +1,16 @@
+name Ikeda map
+about Light going around inside a ring-shaped laser cavity. Kensuke Ikeda, 1979.
+
+param u = 0.9 from 0.4 to 0.92
+
+let turn = 0.4 - 6 / (1 + x^2 + y^2)
+x -> 1 + u * (x * cos(turn) - y * sin(turn))
+y -> u * (x * sin(turn) + y * cos(turn))
+
+start x = 0.1, y = 0.1
+view x, 0, y
+run 24000 skip 500
+
+find exponents
+find dimension
+find sweep u from 0.4 to 0.92 watch x
