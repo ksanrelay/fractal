@@ -1,0 +1,18 @@
+name Clifford map
+about Four numbers and two lines of trigonometry. Clifford Pickover used it to draw.
+
+param a = -1.4 from -2 to 2
+param b = 1.6 from -2 to 2
+param c = 1 from -2 to 2
+param d = 0.7 from -2 to 2
+
+x -> sin(a * y) + c * cos(a * x)
+y -> sin(b * x) + d * cos(b * y)
+
+start x = 0.1, y = 0.1
+view x, 0, y
+run 30000 skip 500
+
+find exponents
+find dimension
+find sweep a from -2 to 2 watch x
