@@ -1,0 +1,16 @@
+name Standard map
+about A rotor that is kicked once per turn. Boris Chirikov, 1969.
+
+param k = 1.2 from 0 to 5
+
+let next = mod(p + k * sin(x), 2 * pi)
+x -> mod(x + next, 2 * pi)
+p -> next
+
+start x = 0.1, p = 0.1
+view x, 0, p
+run 30000
+
+find exponents
+find dimension
+find sweep k from 0 to 5 watch p
