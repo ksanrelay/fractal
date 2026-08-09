@@ -14,3 +14,17 @@ fn reads_every_built_in_system() {
         assert!(!model.finds.is_empty(), "{id} measures nothing");
     }
 }
+
+#[test]
+fn reads_a_flow() {
+    let model = Model::parse(
+        "name Test\nparam k = 1/2 from 0 to 1\nx' = -k * x # decay\nstart x = 3\n\
+         solve euler step 0.1\nrun 5 skip 2",
+    )
+    .unwrap();
+    assert_eq!(model.kind, Kind::Flow);
+    assert_eq!(model.params[0].value, 0.5);
+    assert_eq!(model.start, [3.0]);
+    assert_eq!((model.method, model.step), (Method::Euler, 0.1));
+    assert_eq!((model.run, model.skip), (5.0, 2.0));
+}
