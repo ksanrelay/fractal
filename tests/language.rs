@@ -28,3 +28,11 @@ fn reads_a_flow() {
     assert_eq!((model.method, model.step), (Method::Euler, 0.1));
     assert_eq!((model.run, model.skip), (5.0, 2.0));
 }
+
+#[test]
+fn lines_may_come_in_any_order() {
+    let model = Model::parse("start y = 2\nx' = y\ny' = -k * x\nparam k = 4").unwrap();
+    let (mut out, mut slots) = ([0.0; 2], model.slots());
+    model.apply(0.0, &[1.0, 5.0], &mut out, &mut slots);
+    assert_eq!(out, [5.0, -4.0]);
+}
