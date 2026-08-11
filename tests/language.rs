@@ -36,3 +36,13 @@ fn lines_may_come_in_any_order() {
     model.apply(0.0, &[1.0, 5.0], &mut out, &mut slots);
     assert_eq!(out, [5.0, -4.0]);
 }
+
+#[test]
+fn a_let_can_use_the_one_above_it() {
+    let model = Model::parse("let a = x + 1\nlet b = a * 2\nx -> b").unwrap();
+    assert_eq!(model.kind, Kind::Map);
+    let (mut out, mut slots) = ([0.0], model.slots());
+    model.apply(0.0, &[3.0], &mut out, &mut slots);
+    assert_eq!(out, [8.0]);
+    assert!(mistake("let b = a\nlet a = x\nx -> b").contains("`a` is not defined"));
+}
