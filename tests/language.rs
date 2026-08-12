@@ -60,3 +60,17 @@ fn explains_mistakes_with_their_position() {
     assert!(mistake("hello").contains("a line starts with"));
     assert!(mistake("param a = 1 from 3 to 2\nx' = a").contains("smaller to a larger"));
 }
+
+#[test]
+fn writes_changes_back_into_the_file() {
+    let mut model = Model::parse(systems::find("lorenz").unwrap()).unwrap();
+    model.params[1].value = 99.5;
+    model.start[2] = 7.0;
+    model.method = Method::Midpoint;
+    let again = Model::parse(&model.source()).unwrap();
+    assert_eq!(again.params[1].value, 99.5);
+    assert_eq!(again.params[2].value, 8.0 / 3.0);
+    assert_eq!(again.start, [1.0, 1.0, 7.0]);
+    assert_eq!(again.method, Method::Midpoint);
+    assert_eq!(again.about, model.about);
+}
