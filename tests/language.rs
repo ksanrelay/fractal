@@ -46,3 +46,17 @@ fn a_let_can_use_the_one_above_it() {
     assert_eq!(out, [8.0]);
     assert!(mistake("let b = a\nlet a = x\nx -> b").contains("`a` is not defined"));
 }
+
+#[test]
+fn explains_mistakes_with_their_position() {
+    assert_eq!(mistake("x' = y"), "line 1, column 6: `y` is not defined");
+    assert_eq!(mistake("\nx' = 2 *"), "line 2, column 9: the equation stops too early");
+    assert!(mistake("").contains("at least one equation"));
+    assert!(mistake("x' = x\ny -> x").contains("not both"));
+    assert!(mistake("x' = x\nx' = 2").contains("defined twice"));
+    assert!(mistake("param t = 1\nx' = t").contains("already has a meaning"));
+    assert!(mistake("x' = x\nsolve magic").contains("rk45"));
+    assert!(mistake("x' = x\nfind sweep q from 0 to 1 watch x").contains("no param"));
+    assert!(mistake("hello").contains("a line starts with"));
+    assert!(mistake("param a = 1 from 3 to 2\nx' = a").contains("smaller to a larger"));
+}
