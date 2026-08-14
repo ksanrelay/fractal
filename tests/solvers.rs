@@ -22,3 +22,9 @@ fn each_method_has_its_expected_order() {
         assert!((found - order).abs() < 0.1, "{method:?} has order {found}");
     }
 }
+
+#[test]
+fn the_adaptive_method_keeps_its_promise() {
+    // Even with one huge step, the error stays near the tolerance.
+    assert!(circle_error(Method::Rk45, 1) < 1e-7);
+}
