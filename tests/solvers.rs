@@ -50,3 +50,21 @@ fn midpoint_keeps_energy_where_rk4_loses_it() {
     assert!(midpoint < 0.01, "midpoint drifted by {midpoint}");
     assert!(rk4 > 3.0 * midpoint, "rk4 drifted by {rk4}, midpoint by {midpoint}");
 }
+
+#[test]
+fn the_double_pendulum_keeps_its_energy() {
+    let model = Model::parse(systems::find("double-pendulum").unwrap()).unwrap();
+    // Total energy for equal weights, from angles and momenta.
+    let energy = |s: &[f64]| {
+        let c = (s[0] - s[1]).cos();
+        let u = (s[2] - s[3] * c) / (2.0 - c * c);
+        let w = (2.0 * s[3] - s[2] * c) / (2.0 - c * c);
+        u * u + w * w / 2.0 + u * w * c - 9.81 * (2.0 * s[0].cos() + s[1].cos())
+    };
+    let mut orbit = Orbit::new(&model);
+    let before = energy(&orbit.x);
+    for _ in 0..20_000 {
+        orbit.advance();
+        assert!((energy(&orbit.x) - before).abs() < 0.05);
+    }
+}
