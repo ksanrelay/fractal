@@ -68,3 +68,14 @@ fn the_double_pendulum_keeps_its_energy() {
         assert!((energy(&orbit.x) - before).abs() < 0.05);
     }
 }
+
+#[test]
+fn the_three_body_path_closes() {
+    let model = Model::parse(systems::find("three-body").unwrap()).unwrap();
+    let mut orbit = Orbit::new(&model);
+    for _ in 0..1000 {
+        orbit.advance_by(17.065_216_560_157_96 / 1000.0);
+    }
+    let miss = (orbit.x[0] - 0.994).hypot(orbit.x[1]);
+    assert!(miss < 1e-3, "missed the start by {miss}");
+}
