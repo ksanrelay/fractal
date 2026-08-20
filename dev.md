@@ -75,11 +75,11 @@ hangs in the middle as a lacquered, chrome or clay object and throws a soft shad
 
 Goal: read a system from a text file and follow it through time.
 
-- [ ] Expression compiler with exact derivatives
-- [ ] The `.fractal` language, with line and column in every error
-- [ ] Four solvers: Euler, RK4, adaptive RK45, implicit midpoint (symplectic)
-- [ ] Fifteen built-in systems
-- [ ] Tests for order of accuracy, energy and closed orbits
+- [x] Expression compiler with exact derivatives
+- [x] The `.fractal` language, with line and column in every error
+- [x] Four solvers: Euler, RK4, adaptive RK45, implicit midpoint (symplectic)
+- [x] Fifteen built-in systems
+- [x] Tests for order of accuracy, energy and closed orbits
 
 ### Stage 2: Measurements
 
@@ -153,8 +153,8 @@ Goal: publish v0.1.0.
 
 | Stage | State |
 |---|---|
-| 1. Engine | In progress |
-| 2. Measurements | Not started |
+| 1. Engine | Done |
+| 2. Measurements | In progress |
 | 3. Command line | Not started |
 | 4. Studio | Not started |
 | 5. Lab | Not started |
