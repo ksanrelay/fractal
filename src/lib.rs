@@ -13,3 +13,5 @@ pub mod solver;
 pub mod systems;
 
 pub mod orbit;
+
+pub mod lyapunov;
