@@ -100,3 +100,27 @@ impl<'a> Spectrum<'a> {
         all
     }
 }
+
+/// All exponents of a system, largest first. `None` if the orbit escapes.
+pub fn spectrum(model: &Model, steps: usize) -> Option<Vec<f64>> {
+    let mut spectrum = Spectrum::new(model, model.dim());
+    spectrum.advance(steps).then(|| spectrum.exponents())
+}
+
+/// The largest exponent only, which is all a sweep needs.
+pub fn largest(model: &Model, steps: usize) -> Option<f64> {
+    let mut spectrum = Spectrum::new(model, 1);
+    spectrum.advance(steps).then(|| spectrum.exponents()[0])
+}
+
+/// The Kaplan-Yorke dimension: an attractor's dimension estimated from its exponents.
+pub fn kaplan_yorke(exponents: &[f64]) -> f64 {
+    let mut sum = 0.0;
+    for (i, &l) in exponents.iter().enumerate() {
+        if sum + l < 0.0 {
+            return i as f64 + sum / l.abs();
+        }
+        sum += l;
+    }
+    exponents.len() as f64
+}
