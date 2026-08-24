@@ -15,3 +15,5 @@ pub mod systems;
 pub mod orbit;
 
 pub mod lyapunov;
+
+pub mod sweep;
