@@ -9,7 +9,10 @@ pub fn section(model: &Model, plane: &Plane, count: usize, limit: usize) -> Vec<
     orbit.settle();
     match plane {
         Plane::Rising { var, value } => rising(&mut orbit, *var, *value, count, limit),
-        Plane::Every(_) => Vec::new(),
+        Plane::Every(period) => {
+            let period = model.constant(period);
+            strobe(&mut orbit, period, count, limit)
+        }
     }
 }
 
@@ -62,4 +65,30 @@ fn land(orbit: &mut Orbit, since: f64, before: &[f64], var: usize, value: f64) {
             (high, above) = (h, miss);
         }
     }
+}
+
+/// Takes one point per period of a driven system.
+fn strobe(orbit: &mut Orbit, period: f64, count: usize, limit: usize) -> Vec<Vec<f64>> {
+    if !(period.is_finite() && period > 0.0) {
+        return Vec::new();
+    }
+    // Stretch the step slightly so that a whole number of steps makes one period.
+    let per = (period / orbit.model.step).ceil().max(1.0) as usize;
+    let h = period / per as f64;
+    // Start on a whole period, so that the picture does not depend on the skip time.
+    let wait = (orbit.t / period).ceil() * period - orbit.t;
+    for _ in 0..per {
+        orbit.advance_by(wait / per as f64);
+    }
+    let mut points = Vec::new();
+    for _ in 0..count.min(limit / per) {
+        for _ in 0..per {
+            orbit.advance_by(h);
+        }
+        if orbit.escaped() {
+            break;
+        }
+        points.push(orbit.x.clone());
+    }
+    points
 }
