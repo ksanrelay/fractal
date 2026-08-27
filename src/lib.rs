@@ -19,3 +19,5 @@ pub mod lyapunov;
 pub mod sweep;
 
 pub mod section;
+
+pub mod dimension;
