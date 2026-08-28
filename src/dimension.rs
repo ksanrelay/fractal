@@ -70,6 +70,38 @@ pub fn box_counting(points: &[Vec<f64>]) -> Fit {
     Fit { dimension: -slope(&plot), points: plot, used }
 }
 
+/// The Grassberger-Procaccia correlation dimension: how the number of close pairs grows
+/// with distance. Pairs closer in time than `apart` samples are ignored.
+pub fn correlation(points: &[Vec<f64>], apart: usize) -> Fit {
+    const BINS: usize = 40;
+    // Each bin is a factor of sqrt(2), reaching down from the size of the attractor.
+    let mut bins = [0u64; BINS];
+    let mut pairs = 0u64;
+    for (i, a) in points.iter().enumerate() {
+        for b in points.iter().skip(i + apart.max(1)) {
+            let square: f64 = a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum();
+            pairs += 1;
+            let bin = (-square.log2()).max(0.0) as usize;
+            if square > 0.0 && bin < BINS {
+                bins[bin] += 1;
+            }
+        }
+    }
+    let (mut plot, mut total) = (Vec::new(), 0);
+    for (k, n) in bins.iter().enumerate().rev() {
+        total += n;
+        if total > 0 {
+            let size = -(k as f64) * 0.5 * std::f64::consts::LN_2;
+            plot.push((size, (total as f64 / pairs as f64).ln()));
+        }
+    }
+    // Fit where pairs are plentiful but still far smaller than the whole attractor.
+    let from = plot.iter().position(|p| p.1 > (300.0 / pairs as f64).ln()).unwrap_or(0);
+    let to = plot.iter().position(|p| p.0 > (0.12f64).ln()).unwrap_or(plot.len());
+    let used = (from.min(to), to);
+    Fit { dimension: slope(&plot[used.0..used.1]), points: plot, used }
+}
+
 /// Least-squares slope.
 fn slope(points: &[(f64, f64)]) -> f64 {
     if points.len() < 2 {
