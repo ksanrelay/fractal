@@ -21,3 +21,5 @@ pub mod sweep;
 pub mod section;
 
 pub mod dimension;
+
+pub mod verdict;
