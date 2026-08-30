@@ -23,3 +23,5 @@ pub mod section;
 pub mod dimension;
 
 pub mod verdict;
+
+pub mod report;
