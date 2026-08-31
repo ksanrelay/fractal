@@ -26,3 +26,10 @@ fn lorenz_exponents() {
     near(found.iter().sum(), -(10.0 + 1.0 + 8.0 / 3.0), 1e-3);
     near(kaplan_yorke(&found), 2.062, 0.005);
 }
+
+#[test]
+fn rossler_exponents() {
+    let found = spectrum(&system("rossler"), 400_000).unwrap();
+    near(found[0], 0.0714, 0.008);
+    near(found[1], 0.0, 0.004);
+}
