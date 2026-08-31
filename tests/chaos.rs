@@ -1,0 +1,28 @@
+//! Checks the measurements against published values.
+
+use fractal::dimension::{box_counting, correlation, sample};
+use fractal::lyapunov::{kaplan_yorke, largest, spectrum};
+use fractal::model::{Find, Model};
+use fractal::report::pairs;
+use fractal::section::section;
+use fractal::sweep::{column, with};
+use fractal::systems;
+use fractal::verdict::{verdict, Verdict};
+
+fn system(id: &str) -> Model {
+    Model::parse(systems::find(id).unwrap()).unwrap()
+}
+
+fn near(found: f64, expected: f64, margin: f64) {
+    assert!((found - expected).abs() < margin, "found {found}, expected {expected}");
+}
+
+#[test]
+fn lorenz_exponents() {
+    let found = spectrum(&system("lorenz"), 400_000).unwrap();
+    near(found[0], 0.9056, 0.02);
+    near(found[1], 0.0, 0.01);
+    // Volumes shrink at a constant rate, so the sum is known exactly.
+    near(found.iter().sum(), -(10.0 + 1.0 + 8.0 / 3.0), 1e-3);
+    near(kaplan_yorke(&found), 2.062, 0.005);
+}
