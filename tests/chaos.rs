@@ -33,3 +33,12 @@ fn rossler_exponents() {
     near(found[0], 0.0714, 0.008);
     near(found[1], 0.0, 0.004);
 }
+
+#[test]
+fn map_exponents() {
+    let found = spectrum(&system("henon"), 200_000).unwrap();
+    near(found[0], 0.419, 0.005);
+    near(found[0] + found[1], 0.3f64.ln(), 1e-6);
+    // At r = 4 the logistic map doubles distances: its exponent is ln 2.
+    near(largest(&with(&system("logistic"), 0, 4.0), 200_000).unwrap(), 2f64.ln(), 0.005);
+}
