@@ -42,3 +42,20 @@ fn map_exponents() {
     // At r = 4 the logistic map doubles distances: its exponent is ln 2.
     near(largest(&with(&system("logistic"), 0, 4.0), 200_000).unwrap(), 2f64.ln(), 0.005);
 }
+
+#[test]
+fn the_logistic_map_doubles_its_period() {
+    let model = system("logistic");
+    for (r, expected) in [
+        (2.8, Verdict::Rest),
+        (3.2, Verdict::Periodic(2)),
+        (3.5, Verdict::Periodic(4)),
+        (3.55, Verdict::Periodic(8)),
+        (3.83, Verdict::Periodic(3)),
+        (3.9, Verdict::Chaotic),
+    ] {
+        let model = with(&model, 0, r);
+        let found = spectrum(&model, 100_000);
+        assert_eq!(verdict(&model, found.as_deref()), expected, "r = {r}");
+    }
+}
