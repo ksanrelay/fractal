@@ -59,3 +59,29 @@ fn the_logistic_map_doubles_its_period() {
         assert_eq!(verdict(&model, found.as_deref()), expected, "r = {r}");
     }
 }
+
+#[test]
+fn flows_get_the_right_verdict() {
+    let judge = |model: &Model| {
+        let steps = fractal::report::exponent_steps(model);
+        verdict(model, spectrum(model, steps).as_deref())
+    };
+    let lorenz = system("lorenz");
+    assert_eq!(judge(&lorenz), Verdict::Chaotic);
+    assert_eq!(judge(&with(&lorenz, 1, 10.0)), Verdict::Rest);
+    assert_eq!(judge(&with(&lorenz, 1, 160.0)), Verdict::Periodic(1));
+    let rossler = system("rossler");
+    assert_eq!(judge(&rossler), Verdict::Chaotic);
+    assert_eq!(judge(&with(&rossler, 2, 2.5)), Verdict::Periodic(1));
+    let duffing = system("duffing");
+    assert_eq!(judge(&duffing), Verdict::Chaotic);
+    assert_eq!(judge(&with(&duffing, 1, 0.2)), Verdict::Periodic(1));
+    let escapes = Model::parse("x' = x^2\nstart x = 1").unwrap();
+    assert_eq!(judge(&escapes), Verdict::Escapes);
+}
+
+/// How many clearly different values a column holds.
+fn groups(mut values: Vec<f64>, gap: f64) -> usize {
+    values.sort_by(f64::total_cmp);
+    1 + values.windows(2).filter(|w| w[1] - w[0] > gap).count()
+}
