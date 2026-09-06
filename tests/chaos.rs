@@ -85,3 +85,12 @@ fn groups(mut values: Vec<f64>, gap: f64) -> usize {
     values.sort_by(f64::total_cmp);
     1 + values.windows(2).filter(|w| w[1] - w[0] > gap).count()
 }
+
+#[test]
+fn rossler_peaks_double_on_the_way_to_chaos() {
+    let model = system("rossler");
+    assert_eq!(groups(column(&with(&model, 2, 2.5), 0, 40), 0.05), 1);
+    assert_eq!(groups(column(&with(&model, 2, 3.5), 0, 40), 0.05), 2);
+    assert_eq!(groups(column(&with(&model, 2, 4.0), 0, 40), 0.05), 4);
+    assert!(groups(column(&model, 0, 200), 0.05) > 20);
+}
