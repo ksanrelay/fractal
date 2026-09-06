@@ -94,3 +94,17 @@ fn rossler_peaks_double_on_the_way_to_chaos() {
     assert_eq!(groups(column(&with(&model, 2, 4.0), 0, 40), 0.05), 4);
     assert!(groups(column(&model, 0, 200), 0.05) > 20);
 }
+
+#[test]
+fn section_points_lie_on_the_plane() {
+    let model = system("lorenz");
+    let plane = model.finds.iter().find_map(|f| match f {
+        Find::Section(plane) => Some(plane.clone()),
+        _ => None,
+    });
+    let points = section(&model, &plane.unwrap(), 200, 1_000_000);
+    assert_eq!(points.len(), 200);
+    for p in points {
+        near(p[2], 27.0, 1e-8);
+    }
+}
