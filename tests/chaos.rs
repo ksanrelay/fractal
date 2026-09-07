@@ -108,3 +108,17 @@ fn section_points_lie_on_the_plane() {
         near(p[2], 27.0, 1e-8);
     }
 }
+
+#[test]
+fn a_periodic_driven_system_gives_one_section_point() {
+    let model = with(&system("duffing"), 1, 0.2);
+    let Some(Find::Section(plane)) =
+        model.finds.iter().find(|f| matches!(f, Find::Section(_))).cloned()
+    else {
+        panic!("duffing has no section");
+    };
+    let points = section(&model, &plane, 50, 1_000_000);
+    for p in &points[20..] {
+        near(p[0], points[20][0], 1e-6);
+    }
+}
