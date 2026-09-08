@@ -122,3 +122,16 @@ fn a_periodic_driven_system_gives_one_section_point() {
         near(p[0], points[20][0], 1e-6);
     }
 }
+
+#[test]
+fn dimensions_of_known_shapes() {
+    let henon = system("henon");
+    near(box_counting(&sample(&henon, 400_000, 1)).dimension, 1.26, 0.05);
+    near(correlation(&sample(&henon, 6000, 1), 1).dimension, 1.21, 0.05);
+    let lorenz = system("lorenz");
+    let (spacing, apart) = pairs(&lorenz);
+    near(correlation(&sample(&lorenz, 6000, spacing), apart).dimension, 2.05, 0.08);
+    // A plain loop is a line, whatever space it sits in.
+    let circle = Model::parse("x' = y\ny' = -x\nstart x = 1, y = 0").unwrap();
+    near(box_counting(&sample(&circle, 100_000, 1)).dimension, 1.0, 0.08);
+}
