@@ -85,12 +85,12 @@ Goal: read a system from a text file and follow it through time.
 
 Goal: say how chaotic a system is, with numbers that match the literature.
 
-- [ ] Lyapunov spectrum and Kaplan-Yorke dimension
-- [ ] Bifurcation sweeps
-- [ ] Poincaré sections, including once per beat for driven systems
-- [ ] Box-counting and correlation dimension
-- [ ] Verdict in plain words
-- [ ] Tests against known values for Lorenz, Rössler, Hénon and the logistic map
+- [x] Lyapunov spectrum and Kaplan-Yorke dimension
+- [x] Bifurcation sweeps
+- [x] Poincaré sections, including once per beat for driven systems
+- [x] Box-counting and correlation dimension
+- [x] Verdict in plain words
+- [x] Tests against known values for Lorenz, Rössler, Hénon and the logistic map
 
 ### Stage 3: Command line
 
@@ -154,8 +154,8 @@ Goal: publish v0.1.0.
 | Stage | State |
 |---|---|
 | 1. Engine | Done |
-| 2. Measurements | In progress |
-| 3. Command line | Not started |
+| 2. Measurements | Done |
+| 3. Command line | In progress |
 | 4. Studio | Not started |
 | 5. Lab | Not started |
 | 6. Landing page | Not started |
