@@ -1,0 +1,19 @@
+# The road from one steady loop to chaos in the Rössler system.
+#
+#   fractal run examples/route-to-chaos.fractal
+
+name Route to chaos
+about Peaks split from one to two to four, then never repeat.
+
+param c = 4 from 2 to 8
+
+x' = -y - z
+y' = x + 0.2 * y
+z' = 0.2 + z * (x - c)
+
+start x = 1, y = 1, z = 0
+solve rk4 step 0.02
+run 400 skip 300
+
+find exponents
+find sweep c from 2 to 6 watch x
