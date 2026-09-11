@@ -111,6 +111,57 @@ fn csv<'a>(model: &Model, first: &str, rows: impl Iterator<Item = &'a Vec<f64>>)
     text
 }
 
+/// The model as JSON, for the lab.
+pub fn describe(model: &Model) -> String {
+    let params: Vec<String> = model
+        .params
+        .iter()
+        .map(|p| {
+            format!(
+                "{{\"name\":{},\"value\":{},\"from\":{},\"to\":{}}}",
+                quote(&p.name),
+                number(p.value),
+                number(p.from),
+                number(p.to)
+            )
+        })
+        .collect();
+    let vars: Vec<String> = model.vars.iter().map(|v| quote(v)).collect();
+    let (mut sweep, mut plane) = ("null".to_string(), "null".to_string());
+    for find in &model.finds {
+        match find {
+            Find::Sweep { param, from, to, watch } => {
+                sweep = format!(
+                    "{{\"param\":{param},\"from\":{},\"to\":{},\"watch\":{watch}}}",
+                    number(*from),
+                    number(*to)
+                );
+            }
+            Find::Section(Plane::Rising { var, value }) => {
+                plane = format!("{{\"var\":{var},\"value\":{}}}", number(*value));
+            }
+            Find::Section(Plane::Every(period)) => {
+                plane = format!("{{\"every\":{}}}", number(model.constant(period)));
+            }
+            _ => {}
+        }
+    }
+    format!(
+        "{{\"name\":{},\"about\":{},\"map\":{},\"vars\":[{}],\"params\":[{}],\"start\":{},\
+         \"solver\":{},\"step\":{},\"run\":{},\"skip\":{},\"sweep\":{sweep},\"section\":{plane}}}",
+        quote(&model.name),
+        quote(&model.about),
+        model.kind == Kind::Map,
+        vars.join(","),
+        params.join(","),
+        numbers(&model.start),
+        quote(model.method.name()),
+        number(model.step),
+        number(model.run),
+        number(model.skip),
+    )
+}
+
 pub fn number(value: f64) -> String {
     // JSON has no way to write infinity or NaN.
     if value.is_finite() {
