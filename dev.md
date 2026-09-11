@@ -96,9 +96,9 @@ Goal: say how chaotic a system is, with numbers that match the literature.
 
 Goal: reproduce an experiment without opening anything.
 
-- [ ] `fractal run`, for a file or a built-in system, with `--set` and `--solver`
-- [ ] Results folder: experiment file, trajectory, section, sweep and report
-- [ ] `fractal list`
+- [x] `fractal run`, for a file or a built-in system, with `--set` and `--solver`
+- [x] Results folder: experiment file, trajectory, section, sweep and report
+- [x] `fractal list`
 - [ ] `fractal` opens the lab in the browser
 
 ### Stage 4: Studio
