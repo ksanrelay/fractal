@@ -1,0 +1,95 @@
+//! The engine's door to JavaScript.
+//!
+//! Text and numbers cross through three buffers. The page writes into `INPUT`, calls a
+//! function, then reads `TEXT` or `DATA`. WebAssembly runs on one thread here, so
+//! `thread_local` is only a way to have a global without `unsafe`.
+
+use std::cell::RefCell;
+
+use crate::lyapunov::{kaplan_yorke, largest, Spectrum};
+use crate::model::{Find, Model, Plane};
+use crate::orbit::{steps, trace, Orbit};
+use crate::report::{describe, number, numbers, pairs, quote};
+use crate::solver::Method;
+use crate::sweep::{column, with};
+use crate::{dimension, section, systems, verdict};
+
+thread_local! {
+    static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static TEXT: RefCell<String> = const { RefCell::new(String::new()) };
+    static DATA: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+    static MODEL: RefCell<Option<Model>> = const { RefCell::new(None) };
+}
+
+fn say(text: String) {
+    TEXT.with_borrow_mut(|t| *t = text);
+}
+
+fn give(data: Vec<f64>) -> usize {
+    DATA.with_borrow_mut(|d| {
+        *d = data;
+        d.len()
+    })
+}
+
+fn with_model<R: Default>(f: impl FnOnce(&mut Model) -> R) -> R {
+    MODEL.with_borrow_mut(|m| m.as_mut().map(f).unwrap_or_default())
+}
+
+/// Makes room for `size` bytes of text and says where to put them.
+#[no_mangle]
+pub extern "C" fn input(size: usize) -> *mut u8 {
+    INPUT.with_borrow_mut(|i| {
+        i.clear();
+        i.resize(size, 0);
+        i.as_mut_ptr()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn text() -> *const u8 {
+    TEXT.with_borrow(|t| t.as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn text_size() -> usize {
+    TEXT.with_borrow(|t| t.len())
+}
+
+#[no_mangle]
+pub extern "C" fn data() -> *const f64 {
+    DATA.with_borrow(|d| d.as_ptr())
+}
+
+/// Writes `[{"id": "lorenz", "source": "..."}, ...]` as text.
+#[no_mangle]
+pub extern "C" fn list() {
+    let all: Vec<String> = systems::ALL
+        .iter()
+        .map(|(id, source)| format!("{{\"id\":{},\"source\":{}}}", quote(id), quote(source)))
+        .collect();
+    say(format!("[{}]", all.join(",")));
+}
+
+/// Reads the file in `INPUT`. On success the text describes the model; on failure the text
+/// describes the mistake and the previous model stays.
+#[no_mangle]
+pub extern "C" fn load() -> bool {
+    let source = INPUT.with_borrow(|i| String::from_utf8_lossy(i).into_owned());
+    match Model::parse(&source) {
+        Ok(model) => {
+            say(describe(&model));
+            MODEL.with_borrow_mut(|m| *m = Some(model));
+            true
+        }
+        Err(e) => {
+            say(format!(
+                "{{\"line\":{},\"column\":{},\"message\":{}}}",
+                e.line,
+                e.column,
+                quote(&e.message)
+            ));
+            false
+        }
+    }
+}
