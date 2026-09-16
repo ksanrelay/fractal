@@ -93,3 +93,27 @@ pub extern "C" fn load() -> bool {
         }
     }
 }
+
+#[no_mangle]
+pub extern "C" fn set_param(index: usize, value: f64) {
+    with_model(|m| m.params[index].value = value);
+}
+
+#[no_mangle]
+pub extern "C" fn set_start(index: usize, value: f64) {
+    with_model(|m| m.start[index] = value);
+}
+
+#[no_mangle]
+pub extern "C" fn set_solver(index: usize, step: f64) {
+    with_model(|m| {
+        m.method = Method::ALL[index];
+        m.step = step;
+    });
+}
+
+/// The current model as a `.fractal` file.
+#[no_mangle]
+pub extern "C" fn source() {
+    say(with_model(|m| m.source()));
+}
