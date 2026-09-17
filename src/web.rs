@@ -117,3 +117,45 @@ pub extern "C" fn set_solver(index: usize, step: f64) {
 pub extern "C" fn source() {
     say(with_model(|m| m.source()));
 }
+
+/// Points to draw, three numbers each. `nudge` moves the start a little, to compare two
+/// orbits that begin almost together; a nudged run keeps its settling time.
+#[no_mangle]
+pub extern "C" fn path(most: usize, nudge: f64, settle: bool) -> usize {
+    give(with_model(|m| {
+        let mut x = m.start.clone();
+        x[0] += nudge;
+        let mut orbit = Orbit::from(m, x);
+        if settle {
+            orbit.settle();
+        }
+        let count = steps(m, m.run).min(most);
+        let mut points = Vec::with_capacity(count * 3);
+        for _ in 0..count {
+            if orbit.escaped() {
+                break;
+            }
+            points.extend(orbit.look());
+            orbit.advance();
+        }
+        points
+    }))
+}
+
+/// Distance between two orbits over time, for a start moved by `nudge`.
+#[no_mangle]
+pub extern "C" fn twins(count: usize, nudge: f64) -> usize {
+    give(with_model(|m| {
+        let mut x = m.start.clone();
+        x[0] += nudge;
+        let (mut a, mut b) = (Orbit::new(m), Orbit::from(m, x));
+        let mut gaps = Vec::with_capacity(count);
+        while gaps.len() < count && !a.escaped() && !b.escaped() {
+            let gap: f64 = a.x.iter().zip(&b.x).map(|(a, b)| (a - b).powi(2)).sum();
+            gaps.push(gap.sqrt());
+            a.advance();
+            b.advance();
+        }
+        gaps
+    }))
+}
