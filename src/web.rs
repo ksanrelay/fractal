@@ -159,3 +159,77 @@ pub extern "C" fn twins(count: usize, nudge: f64) -> usize {
         gaps
     }))
 }
+
+/// Exponents, the dimension they imply and a verdict, as text.
+#[no_mangle]
+pub extern "C" fn exponents(most: usize) {
+    say(with_model(|m| {
+        let mut spectrum = Spectrum::new(m, m.dim());
+        let all = spectrum.advance(most).then(|| spectrum.exponents());
+        let word = verdict::verdict(m, all.as_deref());
+        let all = all.unwrap_or_default();
+        format!(
+            "{{\"verdict\":{},\"chaotic\":{},\"exponents\":{},\"size\":{}}}",
+            quote(&word.text()),
+            word == verdict::Verdict::Chaotic,
+            numbers(&all),
+            number(if all.is_empty() { f64::NAN } else { kaplan_yorke(&all) })
+        )
+    }));
+}
+
+/// One column of a bifurcation diagram.
+#[no_mangle]
+pub extern "C" fn sweep(param: usize, value: f64, watch: usize, count: usize) -> usize {
+    give(with_model(|m| column(&with(m, param, value), watch, count)))
+}
+
+/// The largest exponent with one parameter changed. NaN if the orbit escapes.
+#[no_mangle]
+pub extern "C" fn growth(param: usize, value: f64, most: usize) -> f64 {
+    let found =
+        MODEL.with_borrow(|m| m.as_ref().and_then(|m| largest(&with(m, param, value), most)));
+    found.unwrap_or(f64::NAN)
+}
+
+/// The section the file asks for, one state per point.
+#[no_mangle]
+pub extern "C" fn crossings(count: usize, limit: usize) -> usize {
+    give(with_model(|m| {
+        let plane = m.finds.iter().find_map(|f| match f {
+            Find::Section(plane) => Some(plane.clone()),
+            _ => None,
+        });
+        plane.map_or(Vec::new(), |p| section::section(m, &p, count, limit).concat())
+    }))
+}
+
+/// A section through any variable at any value.
+#[no_mangle]
+pub extern "C" fn crossings_at(var: usize, value: f64, count: usize, limit: usize) -> usize {
+    give(with_model(|m| {
+        section::section(m, &Plane::Rising { var, value }, count, limit).concat()
+    }))
+}
+
+/// Box-counting and correlation fits, as text.
+#[no_mangle]
+pub extern "C" fn dimensions(count: usize, close: usize) {
+    say(with_model(|m| {
+        let boxes = dimension::box_counting(&dimension::sample(m, count, 1));
+        let (spacing, apart) = pairs(m);
+        let near = dimension::correlation(&dimension::sample(m, close, spacing), apart);
+        format!("{{\"boxes\":{},\"pairs\":{}}}", fit(&boxes), fit(&near))
+    }));
+}
+
+fn fit(fit: &dimension::Fit) -> String {
+    let flat: Vec<f64> = fit.points.iter().flat_map(|p| [p.0, p.1]).collect();
+    format!(
+        "{{\"dimension\":{},\"points\":{},\"used\":[{},{}]}}",
+        number(fit.dimension),
+        numbers(&flat),
+        fit.used.0,
+        fit.used.1
+    )
+}
