@@ -233,3 +233,9 @@ fn fit(fit: &dimension::Fit) -> String {
         fit.used.1
     )
 }
+
+/// Every recorded state as rows of time and variables, for export.
+#[no_mangle]
+pub extern "C" fn rows() -> usize {
+    give(with_model(|m| trace(m).concat()))
+}
