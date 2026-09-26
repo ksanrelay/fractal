@@ -73,3 +73,106 @@ void main() {
   gl_Position = uCamera * vec4(vPoint, 1.0);
 }
 `
+
+const LIGHT = `
+uniform vec3 uGel[3];
+uniform vec3 uEye;
+uniform mat4 uLamp;
+uniform sampler2D uDepth;
+uniform float uFinish;    // 0 lacquer, 1 chrome, 2 clay
+uniform float uHead;      // position of the travelling light along the orbit
+uniform float uTail;
+out vec4 oColor;
+
+vec3 gel(float s) {
+  s = clamp(s, 0.0, 1.0) * 2.0;
+  return s < 1.0 ? mix(uGel[0], uGel[1], smoothstep(0.0, 1.0, s))
+                 : mix(uGel[1], uGel[2], smoothstep(0.0, 1.0, s - 1.0));
+}
+
+float panel(vec2 p, vec2 centre, vec2 half_, float edge) {
+  vec2 d = smoothstep(half_ + edge, half_ - edge, abs(p - centre));
+  return d.x * d.y;
+}
+
+// What a mirror would see when looking in direction d.
+vec3 room(vec3 d) {
+  vec3 light = vec3(mix(0.20, 0.50, smoothstep(-0.6, 0.7, d.y)));
+  light *= mix(0.55, 1.0, smoothstep(0.7, -0.5, d.z));
+  if (d.y > 0.02) light += 5.2 * panel(d.xz / d.y, vec2(-0.35, 0.25), vec2(0.95, 0.55), 0.10);
+  if (d.x > 0.02) light += 3.4 * panel(d.yz / d.x, vec2(0.35, 0.35), vec2(1.10, 0.16), 0.05);
+  if (d.x < -0.02) light += 2.0 * panel(d.yz / -d.x, vec2(0.25, -0.45), vec2(0.90, 0.30), 0.12);
+  return light;
+}
+
+float lit(vec3 p, vec3 n) {
+  vec4 q = uLamp * vec4(p + n * 0.012, 1.0);
+  vec3 c = q.xyz * 0.5 + 0.5;
+  float turn = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) * 6.283;
+  float open = 0.0;
+  for (int i = 0; i < 10; i++) {
+    float r = sqrt((float(i) + 0.5) / 10.0) * 0.011, a = float(i) * 2.4 + turn;
+    float near = texture(uDepth, c.xy + r * vec2(cos(a), sin(a))).r;
+    open += step(c.z - 0.0022, near);
+  }
+  return open / 10.0;
+}
+
+vec3 film(vec3 c) {
+  // A gentle shoulder that keeps strong colours strong.
+  c = c * (1.0 + c * 0.11) / (1.0 + c * 0.62);
+  return pow(c, vec3(1.0 / 2.2));
+}
+
+vec3 shade(vec3 p, vec3 n, float speed, float index) {
+  vec3 v = normalize(uEye - p);
+  vec3 base = gel(speed);
+  float open = lit(p, n);
+  float deep = mix(0.55, 1.0, smoothstep(0.1, 1.0, length(p)));
+  float facing = max(dot(n, v), 0.0);
+  float key = max(dot(n, normalize(vec3(-0.35, 1.0, 0.30))) * 0.62 + 0.38, 0.0);
+  float side = max(dot(n, normalize(vec3(0.9, 0.2, 0.35))), 0.0);
+  float under = max(-n.y, 0.0);
+  vec3 soft = vec3(1.75 * key * mix(0.22, 1.0, open) + 0.55 * side + 0.34) * deep;
+  soft += base * under * 0.35;
+  vec3 mirror = room(reflect(-v, n)) * mix(0.35, 1.0, open) * deep;
+  float edge = pow(1.0 - facing, 5.0);
+  vec3 c;
+  if (uFinish < 0.5) c = base * soft + mirror * mix(0.055, 0.85, edge);
+  else if (uFinish < 1.5) c = mirror * mix(base * 1.35 + 0.05, vec3(1.0), edge) * 1.15 + base * soft * 0.12;
+  else c = base * soft * 1.05 + vec3(0.10) * pow(1.0 - facing, 2.5) * deep;
+  // The light that runs along the orbit.
+  float behind = uHead - index;
+  if (behind >= 0.0 && behind < uTail) {
+    float glow = pow(1.0 - behind / uTail, 2.2);
+    c = mix(c, vec3(2.6) + base, glow * 0.85);
+  }
+  return film(c);
+}
+`
+
+export const TUBE_SKIN = HEAD + LIGHT + `
+in vec3 vPoint;
+in vec3 vNormal;
+in float vSpeed;
+in float vIndex;
+void main() {
+  oColor = vec4(shade(vPoint, normalize(vNormal), vSpeed, vIndex), 1.0);
+}
+`
+
+export const BEAD_SKIN = HEAD + LIGHT + `
+uniform vec3 uRight;
+uniform vec3 uUp;
+in vec2 vCorner;
+in vec3 vPoint;
+in float vSpeed;
+in float vIndex;
+void main() {
+  float r = dot(vCorner, vCorner);
+  if (r > 1.0) discard;
+  vec3 out_ = normalize(cross(uRight, uUp));
+  vec3 n = normalize(uRight * vCorner.x + uUp * vCorner.y + out_ * sqrt(1.0 - r));
+  oColor = vec4(shade(vPoint, n, vSpeed, vIndex), 1.0);
+}
+`
