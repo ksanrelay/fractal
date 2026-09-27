@@ -176,3 +176,45 @@ void main() {
   oColor = vec4(shade(vPoint, n, vSpeed, vIndex), 1.0);
 }
 `
+
+/** Seen from the lamp: colour for the light that bounces, depth for the shadows. */
+export const CAST = HEAD + `
+uniform vec3 uGel[3];
+uniform float uRound;
+in float vSpeed;
+#ifdef BEADS
+in vec2 vCorner;
+#endif
+out vec4 oColor;
+void main() {
+#ifdef BEADS
+  if (dot(vCorner, vCorner) > 1.0) discard;
+#endif
+  oColor = vec4(mix(uGel[0], uGel[1], smoothstep(0.0, 0.5, vSpeed)), 1.0);
+}
+`
+
+export const SCREEN = HEAD + `
+out vec2 vAt;
+void main() {
+  vAt = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.0;
+  gl_Position = vec4(vAt * 2.0 - 1.0, 0.0, 1.0);
+}
+`
+
+export const BLUR = HEAD + `
+uniform sampler2D uFrom;
+uniform vec2 uStep;
+in vec2 vAt;
+out vec4 oColor;
+void main() {
+  vec4 sum = vec4(0.0);
+  float all = 0.0;
+  for (int i = -8; i <= 8; i++) {
+    float w = exp(-float(i * i) / 24.0);
+    sum += texture(uFrom, vAt + uStep * float(i)) * w;
+    all += w;
+  }
+  oColor = sum / all;
+}
+`
