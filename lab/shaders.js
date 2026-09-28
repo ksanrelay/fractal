@@ -218,3 +218,74 @@ void main() {
   oColor = sum / all;
 }
 `
+
+export const SET = HEAD + `
+uniform mat4 uCamera;
+layout(location = 0) in vec3 aPoint;
+layout(location = 1) in vec3 aNormal;
+out vec3 vPoint;
+out vec3 vNormal;
+void main() {
+  vPoint = aPoint;
+  vNormal = aNormal;
+  gl_Position = uCamera * vec4(aPoint, 1.0);
+}
+`
+
+export const SET_SKIN = HEAD + `
+uniform mat4 uLamp;
+uniform sampler2D uNear;
+uniform sampler2D uWide;
+uniform sampler2D uSign;
+uniform vec4 uSignBox;    // centre x, centre y, half width, half height
+uniform float uFloor;
+uniform float uAngle;
+uniform float uPlate;
+uniform float uTone;
+in vec3 vPoint;
+in vec3 vNormal;
+out vec4 oColor;
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+
+void main() {
+  vec3 p = vPoint, n = normalize(vNormal);
+  // A pool of light on the floor, a wash on the wall, and corners that fall away.
+  float pool = exp(-dot(p.xz - vec2(-0.3, 0.2), p.xz - vec2(-0.3, 0.2)) * 0.045);
+  float wash = exp(-dot(p.xy - vec2(-1.2, 1.4), p.xy - vec2(-1.2, 1.4)) * 0.035);
+  float grey = mix(0.155 + 0.36 * wash, 0.20 + 0.36 * pool, smoothstep(0.1, 0.95, n.y));
+  vec3 c = grey * vec3(0.985, 1.0, 1.02);
+
+  // Letters painted on the wall.
+  vec2 s = (p.xy - uSignBox.xy) / max(uSignBox.zw, 1e-4) * 0.5 + 0.5;
+  float ink = texture(uSign, vec2(s.x, 1.0 - s.y)).a;
+  vec2 inside = step(vec2(0.0), s) * step(s, vec2(1.0));
+  if (uSignBox.z > 0.0) c *= 1.0 - 0.24 * ink * inside.x * inside.y;
+
+  // The turntable: a disc set into the floor, with a mark every ten degrees.
+  float r = length(p.xz);
+  float px = fwidth(r);
+  float a = (atan(p.z, p.x) + uAngle) / 6.2831853 * 36.0;
+  float pa = min(fwidth(a), 0.1);
+  if (n.y > 0.99 && uPlate > 0.0) {
+    float ring = smoothstep(px * 1.5, 0.0, abs(r - 1.95) - 0.004);
+    float tick = abs(fract(a) - 0.5);
+    float far = smoothstep(0.5 - pa - 0.012, 0.5 - 0.008, tick);
+    float mark = far * step(1.84, r) * step(r, 1.95);
+    c *= 1.0 + 0.05 * smoothstep(1.95 + px, 1.95 - px, r) * uPlate;
+    c *= 1.0 - (0.30 * ring + 0.26 * mark) * uPlate;
+  }
+
+  vec3 q = (uLamp * vec4(p, 1.0)).xyz * 0.5 + 0.5;
+  vec4 near = texture(uNear, q.xy), wide = texture(uWide, q.xy);
+  c *= 1.0 - 0.62 * near.a - 0.30 * wide.a;
+  c += wide.rgb * 0.26 + near.rgb * 0.07;
+
+  c *= uTone;
+  c = c * (1.0 + c * 0.11) / (1.0 + c * 0.62);
+  c = pow(c, vec3(1.0 / 2.2));
+  oColor = vec4(c + (hash(gl_FragCoord.xy) - 0.5) / 110.0, 1.0);
+}
+`
