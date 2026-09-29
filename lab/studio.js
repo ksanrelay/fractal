@@ -129,6 +129,30 @@ export class Studio {
     if (path) path.stops = new Float32Array(stops.flatMap(linear))
   }
 
+  /** Paints a word on the wall. */
+  write(text, { font = 'Archivo', height = 0.95, at = [0, 0.75], widest = 8.6 } = {}) {
+    const gl = this.gl
+    const c = document.createElement('canvas')
+    const g = c.getContext('2d')
+    const face = `600 300px ${font}, sans-serif`
+    g.font = face
+    if ('fontStretch' in g) g.fontStretch = 'expanded'
+    const size = Math.max(1, g.measureText(text).width)
+    c.width = Math.min(4096, Math.ceil(size) + 40)
+    c.height = 420
+    g.font = face
+    if ('fontStretch' in g) g.fontStretch = 'expanded'
+    g.textBaseline = 'middle'
+    g.fillText(text, 20, 215, c.width - 40)
+    gl.bindTexture(gl.TEXTURE_2D, this.signTexture)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    smooth(gl, gl.LINEAR_MIPMAP_LINEAR)
+    let half = [(height * c.width) / c.height, height]
+    if (half[0] > widest / 2) half = half.map((h) => (h * widest) / 2 / half[0])
+    this.sign = { half: text ? half : [0, 0], at }
+  }
+
   resize() {
     const ratio = Math.min(window.devicePixelRatio || 1, this.sharp)
     const w = Math.max(1, Math.round(this.canvas.clientWidth * ratio))
