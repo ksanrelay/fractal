@@ -1,7 +1,7 @@
 // Draws orbits as lit objects in a grey studio.
 
 import { linear } from './gels.js'
-import { box, clamp, look, mix, multiply, perspective, unit, cross, minus } from './math.js'
+import { box, clamp, dot, look, mix, multiply, perspective, unit, cross, minus } from './math.js'
 import * as shaders from './shaders.js'
 
 const FLOOR = -1.32
@@ -108,6 +108,10 @@ export class Studio {
   show(paths, { jump = false } = {}) {
     const gl = this.gl
     const goal = frameOf(paths.map((p) => p.points))
+    // A repeating orbit would be drawn on top of itself many times. Once is cleaner.
+    if (goal && paths.length === 1 && !paths[0].beads) {
+      paths = [{ ...paths[0], points: once(paths[0].points, goal.scale) }]
+    }
     const all = paths.map((p) => p.points)
     for (const p of this.paths) p.free()
     this.paths = paths
@@ -364,6 +368,36 @@ function frameOf(all) {
     scale: 2.15 / longest,
     flat: Math.min(size[0], size[1]) < longest * 0.02,
   }
+}
+
+/** Cuts an orbit after one full round, if it repeats. */
+function once(points, scale) {
+  const n = points.length / 3
+  const at = (i) => [points[i * 3], points[i * 3 + 1], points[i * 3 + 2]]
+  /** Distance from point `i` to the piece of orbit between `k - 1` and `k + 1`. */
+  const gap = (i, k) => {
+    const p = at(i)
+    let best = Infinity
+    for (const j of [Math.max(0, k - 1), k]) {
+      const a = at(j)
+      const along = minus(at(j + 1), a)
+      const size = dot(along, along)
+      const t = size ? clamp(dot(minus(p, a), along) / size, 0, 1) : 0
+      best = Math.min(best, Math.hypot(...p.map((v, c) => v - a[c] - along[c] * t)))
+    }
+    return best * scale
+  }
+  for (let i = 30; i < n / 2; i++) {
+    if (gap(i, 0) > 0.004) continue
+    let same = true
+    for (let s = 1; s < 12 && same; s++) {
+      const k = Math.floor((i * s) / 12)
+      same = gap(i + k, k) < 0.006
+    }
+    // Two extra points close the seam.
+    if (same) return points.slice(0, (i + 2) * 3)
+  }
+  return points
 }
 
 /** Sparse orbits get thick tubes and dense ones get fine wire. */
