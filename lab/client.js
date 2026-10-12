@@ -4,6 +4,8 @@ export class Client {
   #worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
   #waiting = new Map()
   #next = 1
+  #queued = null
+  #busy = false
 
   constructor() {
     this.#worker.onmessage = ({ data }) => {
@@ -20,6 +22,24 @@ export class Client {
       this.#waiting.set(id, { done })
       this.#worker.postMessage({ id, job, ...input })
     })
+  }
+
+  /**
+   * For questions that follow a slider. While one is being answered, only the newest of the
+   * others is kept. Skipped questions get `null`.
+   */
+  async latest(job, input) {
+    if (this.#busy) {
+      this.#queued?.done(null)
+      return new Promise((done) => (this.#queued = { job, input, done }))
+    }
+    this.#busy = true
+    const result = await this.ask(job, input)
+    this.#busy = false
+    const next = this.#queued
+    this.#queued = null
+    if (next) this.latest(next.job, next.input).then(next.done)
+    return result
   }
 
   stop() {
