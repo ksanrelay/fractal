@@ -11,8 +11,13 @@ export class Client {
     this.#worker.onmessage = ({ data }) => {
       const call = this.#waiting.get(data.id)
       if (!call) return
-      this.#waiting.delete(data.id)
-      call.done(data.result)
+      if (data.part) {
+        call.part(data.part, Boolean(data.done))
+        if (data.done) this.#waiting.delete(data.id)
+      } else {
+        this.#waiting.delete(data.id)
+        call.done(data.result)
+      }
     }
   }
 
@@ -40,6 +45,14 @@ export class Client {
     this.#queued = null
     if (next) this.latest(next.job, next.input).then(next.done)
     return result
+  }
+
+  /** Answers arrive in parts. A new sweep cancels the one before it. */
+  sweep(input, part) {
+    this.#waiting.clear()
+    const id = this.#next++
+    this.#waiting.set(id, { part })
+    this.#worker.postMessage({ id, job: 'sweep', ...input })
   }
 
   stop() {
