@@ -96,20 +96,20 @@ Goal: say how chaotic a system is, with numbers that match the literature.
 
 Goal: reproduce an experiment without opening anything.
 
-- [x] `fractal run`, for a file or a built-in system, with `--set` and `--solver`
-- [x] Results folder: experiment file, trajectory, section, sweep and report
-- [x] `fractal list`
+- [ ] `fractal run`, for a file or a built-in system, with `--set` and `--solver`
+- [ ] Results folder: experiment file, trajectory, section, sweep and report
+- [ ] `fractal list`
 - [ ] `fractal` opens the lab in the browser
 
 ### Stage 4: Studio
 
 Goal: make an orbit look like an object worth photographing.
 
-- [ ] WebAssembly build of the engine
-- [ ] Backdrop, lamps, turntable, soft coloured shadows
-- [ ] Tubes for flows and beads for maps, sized by how dense the orbit is
-- [ ] Final light, framing and wall lettering
-- [ ] Gels and finishes checked on every system
+- [x] WebAssembly build of the engine
+- [x] Backdrop, lamps, turntable, soft coloured shadows
+- [x] Tubes for flows and beads for maps, sized by how dense the orbit is
+- [x] Final light, framing and wall lettering
+- [x] Gels and finishes checked on every system
 
 ### Stage 5: Lab
 
@@ -155,9 +155,9 @@ Goal: publish v0.1.0.
 |---|---|
 | 1. Engine | Done |
 | 2. Measurements | Done |
-| 3. Command line | In progress |
-| 4. Studio | Not started |
-| 5. Lab | Not started |
+| 3. Command line | Not started |
+| 4. Studio | Done |
+| 5. Lab | In progress |
 | 6. Landing page | Not started |
 | 7. Release | Not started |
 
