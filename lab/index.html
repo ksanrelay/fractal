@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fractal lab</title>
+  <meta name="description" content="A studio for chaos. Turn one number and watch an orbit fall apart, on your own machine.">
+  <meta name="theme-color" content="#a9abad">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="preload" href="./archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <main class="room">
+    <section class="scene" aria-label="Studio">
+      <canvas id="stage" tabindex="0" role="img" aria-label="The orbit in the studio. Use the arrow keys to turn it."></canvas>
+
+      <header class="bar">
+        <a class="brand" id="home" href="https://fractal.ksanrelay.in" aria-label="Fractal home page">
+          <svg viewBox="4 8 56 48" aria-hidden="true"><path d="M9 32h13c8 0 8-11 17-11M22 32c8 0 8 11 17 11M39 21c7 0 7-7 16-7M39 21c7 0 7 5 16 5M39 43c7 0 7-5 16-5M39 43c7 0 7 7 16 7"/></svg>
+          Fractal
+        </a>
+        <button class="pick" id="pick" aria-haspopup="dialog"><span id="name">Loading</span></button>
+        <div class="bar-end">
+          <button class="plain" id="edit" aria-expanded="false" aria-controls="editor">Equations</button>
+          <div class="menu">
+            <button class="plain" id="save" aria-haspopup="menu" aria-expanded="false">Save</button>
+            <div class="menu-list" id="save-list" role="menu" hidden>
+              <button role="menuitem" data-save="picture">Picture</button>
+              <button role="menuitem" data-save="points">Orbit as CSV</button>
+              <button role="menuitem" data-save="file">Experiment file</button>
+              <button role="menuitem" data-save="link">Copy link</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <p class="about" id="about"></p>
+
+      <div class="rig">
+        <div class="gels" id="gels" role="radiogroup" aria-label="Gel"></div>
+        <div class="finishes" id="finishes" role="radiogroup" aria-label="Finish"></div>
+      </div>
+
+      <div class="motion">
+        <button class="plain" id="again">Draw again</button>
+        <button class="plain" id="turn" aria-pressed="true">Turning</button>
+      </div>
+      <p class="note" id="note" role="status"></p>
+    </section>
+
+    <section class="desk" aria-label="Desk">
+      <div class="bank">
+        <div class="head">
+          <div class="tabs" role="tablist" aria-label="Faders">
+            <button role="tab" id="tab-params" aria-selected="true">Parameters</button>
+            <button role="tab" id="tab-start" aria-selected="false">Start</button>
+          </div>
+          <label class="solver" id="solver-box">
+            <span class="hidden">Solver</span>
+            <select id="solver">
+              <option value="euler">Euler</option>
+              <option value="rk4">Runge-Kutta 4</option>
+              <option value="rk45">Adaptive 4(5)</option>
+              <option value="midpoint">Implicit midpoint</option>
+            </select>
+          </label>
+        </div>
+        <div class="faders" id="faders"></div>
+      </div>
+
+      <div class="print">
+        <div class="head">
+          <div class="tabs" role="tablist" aria-label="Measurements" id="print-tabs">
+            <button role="tab" data-print="sweep" aria-selected="true">Sweep</button>
+            <button role="tab" data-print="section" aria-selected="false">Section</button>
+            <button role="tab" data-print="twins" aria-selected="false">Twins</button>
+            <button role="tab" data-print="dimension" aria-selected="false">Dimension</button>
+          </div>
+          <div class="options" id="options"></div>
+        </div>
+        <div class="paper"><canvas id="print" role="img"></canvas></div>
+        <p class="caption" id="caption"></p>
+      </div>
+
+      <div class="readout" aria-live="polite">
+        <p class="verdict" id="verdict">Measuring</p>
+        <p class="meaning" id="meaning"></p>
+        <div class="exponents" id="exponents"></div>
+        <p class="size" id="size"></p>
+      </div>
+    </section>
+  </main>
+
+  <aside class="editor" id="editor" aria-label="Equations" hidden>
+    <div class="editor-head">
+      <h2>Equations</h2>
+      <button class="plain" id="open-file">Open file</button>
+      <button class="plain" id="close-editor">Close</button>
+      <input type="file" id="file" accept=".fractal,.txt" hidden>
+    </div>
+    <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="System definition" aria-describedby="code-state"></textarea>
+    <p class="code-state" id="code-state" role="status"></p>
+    <details>
+      <summary>How to write a system</summary>
+      <dl>
+        <dt><code>x' = y - x</code></dt><dd>How fast x changes. This makes a flow.</dd>
+        <dt><code>x -> 1 - x^2</code></dt><dd>The next value of x. This makes a map.</dd>
+        <dt><code>param a = 2 from 0 to 5</code></dt><dd>A number with a fader.</dd>
+        <dt><code>let r = x^2 + y^2</code></dt><dd>A name for part of an equation.</dd>
+        <dt><code>start x = 1, y = 0</code></dt><dd>Where the orbit begins.</dd>
+        <dt><code>view x, y, z</code></dt><dd>What to draw. The third part points up.</dd>
+        <dt><code>solve rk4 step 0.01</code></dt><dd>The solver and its time step.</dd>
+        <dt><code>run 100 skip 20</code></dt><dd>How long to draw, after waiting.</dd>
+      </dl>
+    </details>
+  </aside>
+
+  <dialog class="sheet" id="sheet" aria-label="Choose a system">
+    <div class="sheet-head">
+      <h2>Choose a system</h2>
+      <button class="plain" id="close-sheet">Close</button>
+    </div>
+    <div class="sheet-list" id="sheet-list"></div>
+  </dialog>
+</body>
+</html>
