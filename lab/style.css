@@ -149,3 +149,52 @@ h2 { font-size: 20px; font-weight: 600; font-stretch: 112%; }
   transition: opacity 0.25s;
 }
 .note:empty { opacity: 0; }
+
+/* The desk */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(230px, auto) minmax(0, 1fr) 264px;
+  gap: 30px;
+  height: 298px;
+  padding: 14px 22px 18px;
+  color: var(--chalk);
+  background: linear-gradient(#303337, var(--desk) 14px);
+  box-shadow: inset 0 1px #5d6166, 0 -18px 50px rgb(20 21 23 / 0.22);
+  position: relative;
+}
+.desk > * { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 30px; margin-bottom: 10px; }
+.tabs { display: flex; gap: 16px; }
+.tabs button { padding: 5px 0; color: var(--chalk-soft); font-weight: 550; border-bottom: 2px solid transparent; }
+.tabs button:hover { color: var(--chalk); }
+.tabs button[aria-selected='true'] { color: var(--chalk); border-color: var(--gel-2); }
+
+.desk select, .options input {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--desk-high);
+}
+.options { display: flex; align-items: center; gap: 8px; color: var(--chalk-soft); white-space: nowrap; }
+.options select, .options input { color: var(--chalk); }
+.options input { width: 72px; font-variant-numeric: tabular-nums; }
+.options button { height: 28px; padding: 0 10px; border-radius: 4px; color: var(--chalk); background: var(--desk-high); }
+
+.bank { max-width: min(44vw, 620px); }
+.faders { flex: 1; min-height: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #5d6166 transparent; }
+.fader { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; width: 68px; flex: none; }
+.fader input[type='number'] {
+  width: 64px;
+  height: 25px;
+  border: 0;
+  border-radius: 4px;
+  text-align: center;
+  background: var(--desk-low);
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+.fader input::-webkit-inner-spin-button { display: none; }
+.fader label { font-weight: 550; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.slot { position: relative; width: 100%; min-height: 0; display: grid; place-items: center; margin: 7px 0 5px; }
