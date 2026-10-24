@@ -316,3 +316,33 @@ h2 { font-size: 20px; font-weight: 600; font-stretch: 112%; }
 .sheet-list strong { display: block; margin-top: 7px; font-weight: 600; font-size: 15px; }
 .sheet-list button[aria-current='true'] canvas { outline: 3px solid var(--ink); outline-offset: 2px; }
 .sheet-list button:hover canvas { filter: brightness(1.07); }
+
+@media (max-width: 1080px) {
+  .desk { grid-template-columns: minmax(0, 1fr) 232px; height: auto; }
+  .bank { grid-column: 1 / -1; max-width: none; height: 210px; }
+  .print { height: 250px; }
+}
+
+@media (max-width: 1080px), (max-height: 620px) {
+  body { height: auto; overflow: auto; }
+  .room { height: auto; grid-template-rows: 62dvh auto; }
+}
+
+@media (max-width: 700px) {
+  .bar { padding: 12px 14px; gap: 10px; flex-wrap: wrap; }
+  .bar-end { gap: 6px; }
+  .pick { order: 3; }
+  .about { left: 14px; right: 120px; bottom: 60px; font-size: 14px; max-width: 30ch; }
+  .motion { right: 14px; left: 14px; bottom: 14px; }
+  .gels button { width: 34px; height: 24px; }
+  .gels button[aria-checked='true'] { width: 54px; }
+  .desk { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 14px 14px 26px; }
+  .print { height: 320px; }
+  .print .head { flex-wrap: wrap; gap: 8px; }
+  .caption { white-space: normal; }
+  .size { margin-top: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
