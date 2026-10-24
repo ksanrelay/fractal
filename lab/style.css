@@ -256,3 +256,63 @@ h2 { font-size: 20px; font-weight: 600; font-stretch: 112%; }
 .exponent i::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #7a7e83; }
 .size { margin-top: auto; padding-top: 10px; color: var(--chalk-soft); }
 .size b { color: var(--chalk); font-weight: 550; font-variant-numeric: tabular-nums; }
+
+/* Equations */
+
+.editor {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(480px, 100vw);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  background: var(--paper);
+  box-shadow: 30px 0 80px rgb(20 21 23 / 0.35);
+}
+.editor-head { display: flex; align-items: center; gap: 8px; }
+.editor-head h2 { margin-right: auto; }
+.editor .plain, .sheet .plain { background: rgb(20 21 23 / 0.09); }
+.editor .plain:hover, .sheet .plain:hover { background: rgb(20 21 23 / 0.18); }
+#code {
+  flex: 1;
+  min-height: 160px;
+  resize: none;
+  padding: 14px;
+  border: 0;
+  border-radius: 4px;
+  background: #eceded;
+  font: 13px/1.62 var(--code);
+  white-space: pre;
+  tab-size: 2;
+}
+.code-state { min-height: 1.4em; }
+.code-state.bad { color: #a01b10; font-weight: 550; }
+.editor details { max-height: 45%; overflow-y: auto; }
+.editor summary { cursor: pointer; font-weight: 550; }
+.editor dl { display: grid; gap: 3px; margin-top: 10px; }
+.editor dt code { font: 13px var(--code); }
+.editor dd { margin-bottom: 8px; color: var(--ink-soft); }
+
+/* Contact sheet */
+
+.sheet {
+  width: min(1180px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 20px 22px 24px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--paper);
+  box-shadow: 0 40px 120px rgb(20 21 23 / 0.5);
+}
+.sheet::backdrop { background: rgb(60 63 67 / 0.55); }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.sheet-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 18px 12px; }
+.sheet-list button { text-align: left; }
+.sheet-list canvas { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--wall); border-radius: 2px; }
+.sheet-list strong { display: block; margin-top: 7px; font-weight: 600; font-size: 15px; }
+.sheet-list button[aria-current='true'] canvas { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sheet-list button:hover canvas { filter: brightness(1.07); }
