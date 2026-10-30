@@ -110,4 +110,69 @@ export class Print {
     }
     g.putImageData(image, 0, 0)
   }
+
+  /** Bifurcation diagram above, largest exponent below. */
+  sweep({ columns, from, to, name, watch, now, growth, select }) {
+    const { w, h } = this.begin()
+    const found = columns.filter(Boolean)
+    const strip = growth && h > 150 ? 42 : 0
+    const plot = { left: 46, right: w - 14, top: 9, bottom: h - 25 - strip }
+    this.area = { ...plot, from, to }
+    // Leave out the most extreme values, so that a few strays cannot flatten the picture.
+    const all = Float64Array.from(found.flatMap((c) => [...c.values])).sort()
+    const low = all[Math.floor(all.length * 0.002)]
+    const high = all[Math.ceil(all.length * 0.998) - 1]
+    if (!all.length) return this.say('Nothing stays in range here')
+    const pad = (high - low || 1) * 0.05
+    const { x, y } = this.axes(plot, [from, to], [low - pad, high + pad], { y: watch })
+    const wide = (plot.right - plot.left) / columns.length
+    const points = []
+    for (const c of found) {
+      const at = x(from + ((to - from) * c.i) / (columns.length - 1))
+      for (const v of c.values) {
+        if (v >= low - pad && v <= high + pad) points.push(at + (Math.random() - 0.5) * wide, y(v))
+      }
+    }
+    this.dots(points, 1, 0.34)
+
+    const g = this.g
+    if (strip) {
+      const mid = plot.bottom + strip * 0.62
+      const top = Math.max(0.05, ...found.map((c) => c.growth || 0))
+      const reach = Math.max(1, (plot.right - plot.left) / columns.length)
+      for (const c of found) {
+        if (!Number.isFinite(c.growth)) continue
+        const at = x(from + ((to - from) * c.i) / (columns.length - 1))
+        const tall = clamp(c.growth / top, -0.55, 1) * strip * 0.55
+        g.fillStyle = c.growth > 0 ? this.gel[1] : '#8b8f94'
+        g.fillRect(at - reach / 2, mid - Math.max(0, tall), reach + 0.5, Math.max(1, Math.abs(tall)))
+      }
+      g.fillStyle = SOFT
+      g.textAlign = 'right'
+      g.textBaseline = 'middle'
+      g.fillText('λ', plot.left - 7, mid)
+    }
+    g.fillStyle = SOFT
+    g.textBaseline = 'top'
+    g.textAlign = 'center'
+    for (const v of ticks(from, to, (plot.right - plot.left) / 90)) {
+      if (x(v) < plot.right - 30) g.fillText(short(v), x(v), h - 19)
+    }
+    g.fillStyle = INK
+    g.textAlign = 'right'
+    g.fillText(name, plot.right, h - 19)
+
+    if (select) {
+      g.fillStyle = 'rgb(20 21 23 / 0.14)'
+      g.fillRect(x(select[0]), plot.top, x(select[1]) - x(select[0]), h - 25 - plot.top)
+    }
+    if (now >= from && now <= to) {
+      const at = x(now)
+      g.fillStyle = this.gel[1]
+      g.fillRect(at - 1, plot.top, 2, h - 25 - plot.top)
+      g.beginPath()
+      g.arc(at, plot.top, 5, 0, Math.PI * 2)
+      g.fill()
+    }
+  }
 }
