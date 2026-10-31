@@ -175,4 +175,27 @@ export class Print {
       g.fill()
     }
   }
+
+  section({ points, across, up }) {
+    const { w, h } = this.begin()
+    const n = points.length / 2
+    if (n < 1) return this.say('The orbit never crosses here. Try another value.')
+    let [x0, x1, y0, y1] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (let i = 0; i < points.length; i += 2) {
+      x0 = Math.min(x0, points[i])
+      x1 = Math.max(x1, points[i])
+      y0 = Math.min(y0, points[i + 1])
+      y1 = Math.max(y1, points[i + 1])
+    }
+    const px = (x1 - x0) * 0.05 || 0.5
+    const py = (y1 - y0) * 0.07 || 0.5
+    const plot = { left: 52, right: w - 14, top: 9, bottom: h - 25 }
+    const { x, y } = this.axes(plot, [x0 - px, x1 + px], [y0 - py, y1 + py], { x: across, y: up })
+    const flat = new Float32Array(points.length)
+    for (let i = 0; i < points.length; i += 2) {
+      flat[i] = x(points[i])
+      flat[i + 1] = y(points[i + 1])
+    }
+    this.dots(flat, n > 1500 ? 1.4 : 2.4, 0.8)
+  }
 }
