@@ -198,4 +198,36 @@ export class Print {
     }
     this.dots(flat, n > 1500 ? 1.4 : 2.4, 0.8)
   }
+
+  /** Distance between two orbits on a logarithmic scale. */
+  twins({ gaps, step, rate, name }) {
+    const { w, h } = this.begin()
+    if (gaps.length < 2) return this.say('The orbit leaves too soon to compare')
+    const logs = Array.from(gaps, (v) => Math.log10(Math.max(v, 1e-12)))
+    const low = Math.floor(Math.min(...logs.slice(0, 50), -6))
+    const high = Math.ceil(logs.reduce((a, b) => Math.max(a, b), -Infinity))
+    const plot = { left: 52, right: w - 14, top: 9, bottom: h - 25 }
+    const time = (gaps.length - 1) * step
+    const { x, y } = this.axes(plot, [0, time], [low, high + 0.2], {
+      x: name,
+      y: 'distance',
+      yText: (v) => (Number.isInteger(v) ? short(10 ** v) : ''),
+    })
+    const g = this.g
+    if (rate > 0) {
+      g.strokeStyle = this.gel[1]
+      g.lineWidth = 2
+      const end = Math.min(time, ((high - logs[0]) * Math.LN10) / rate)
+      g.beginPath()
+      g.moveTo(x(0), y(logs[0]))
+      g.lineTo(x(end), y(logs[0] + (rate * end) / Math.LN10))
+      g.stroke()
+    }
+    g.strokeStyle = INK
+    g.lineWidth = 1.2
+    g.beginPath()
+    const skip = Math.max(1, Math.floor(gaps.length / ((plot.right - plot.left) * 2)))
+    for (let i = 0; i < gaps.length; i += skip) g.lineTo(x(i * step), y(Math.max(low, logs[i])))
+    g.stroke()
+  }
 }
