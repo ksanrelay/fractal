@@ -230,4 +230,48 @@ export class Print {
     for (let i = 0; i < gaps.length; i += skip) g.lineTo(x(i * step), y(Math.max(low, logs[i])))
     g.stroke()
   }
+
+  dimension({ boxes, pairs }) {
+    const { w, h } = this.begin()
+    const plot = { left: 52, right: w - 14, top: 9, bottom: h - 25 }
+    const read = (fit) => {
+      const out = []
+      for (let i = 0; i < fit.points.length; i += 2) out.push([fit.points[i] / Math.LN10, fit.points[i + 1] / Math.LN10])
+      return out
+    }
+    const a = read(boxes)
+    const b = read(pairs)
+    if (a.length < 2 || b.length < 2) return this.say('There is nothing to measure here')
+    // Both plots share one frame, each stretched to fill it.
+    const all = [...a, ...b].map((p) => p[0])
+    const x0 = Math.max(-4, Math.min(...all))
+    const frame = this.axes(plot, [x0, 0], [0, 1], {
+      x: 'size',
+      yText: () => '',
+    })
+    const g = this.g
+    for (const [points, fit, tone] of [[a, boxes, INK], [b, pairs, this.gel[1]]]) {
+      const ys = points.filter((p) => p[0] >= x0).map((p) => p[1])
+      const [low, high] = [Math.min(...ys), Math.max(...ys)]
+      const y = (v) => frame.y(0.05 + (0.88 * (v - low)) / (high - low || 1))
+      const used = points.slice(...fit.used)
+      if (used.length > 1) {
+        const mx = used.reduce((s, p) => s + p[0], 0) / used.length
+        const my = used.reduce((s, p) => s + p[1], 0) / used.length
+        const slope = points === a ? -fit.dimension : fit.dimension
+        g.strokeStyle = tone
+        g.lineWidth = 2
+        g.beginPath()
+        for (const px of [used[0][0], used.at(-1)[0]]) g.lineTo(frame.x(px), y(my + slope * (px - mx)))
+        g.stroke()
+      }
+      g.fillStyle = tone
+      for (const [px, py] of points) {
+        if (px < x0) continue
+        g.beginPath()
+        g.arc(frame.x(px), y(py), 3, 0, Math.PI * 2)
+        g.fill()
+      }
+    }
+  }
 }
