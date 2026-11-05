@@ -167,3 +167,54 @@ new ResizeObserver(() => {
   wake()
   repaint()
 }).observe(stage)
+
+// The readout
+
+function explain({ verdict, chaotic, exponents: all }) {
+  const unit = now.about.map ? 'iterations' : 'time units'
+  if (verdict === 'Escapes') return 'The orbit runs away and does not come back.'
+  if (chaotic) {
+    const time = Math.LN10 / all[0]
+    return `A small difference grows tenfold every ${time < 10 ? time.toFixed(1) : Math.round(time)} ${unit}.`
+  }
+  if (verdict === 'Comes to rest') return 'Every nearby start ends at the same point.'
+  if (verdict === 'Quasiperiodic') return 'It never repeats, yet nearby starts stay close.'
+  return 'Nearby starts settle into the same rhythm.'
+}
+
+const judge = later(60, async () => {
+  // A quick estimate first, then a careful one.
+  for (const most of [15000, now.about.map ? 200000 : clamp(steps() * 4, 100000, 300000)]) {
+    const asked = JSON.stringify(state())
+    const found = await measure.latest('exponents', { state: state(), steps: most })
+    if (!found || asked !== JSON.stringify(state())) return
+    exponents = found
+    $('verdict').textContent = found.verdict
+    $('meaning').textContent = explain(found)
+    const top = Math.max(...found.exponents.map(Math.abs), 1e-9)
+    $('exponents').replaceChildren(
+      ...found.exponents.map((l) => {
+        const row = document.createElement('div')
+        row.className = 'exponent'
+        const bar = document.createElement('i')
+        // A square root keeps small exponents visible beside large ones.
+        const wide = Math.sqrt(Math.abs(l) / top) * 50
+        bar.style.setProperty('--wide', `${wide}%`)
+        bar.style.setProperty('--from', `${l < 0 ? 50 - wide : 50}%`)
+        bar.style.setProperty('--tone', l > 0 ? 'var(--gel-2)' : '#8b8f94')
+        const number = document.createElement('span')
+        const text = l.toFixed(Math.abs(l) >= 10 ? 2 : 3)
+        number.textContent = Number(text) === 0 ? '0.000' : text.replace('-', '−')
+        row.append(bar, number)
+        return row
+      }),
+    )
+    $('size').replaceChildren()
+    if (found.size) {
+      const b = document.createElement('b')
+      b.textContent = found.size.toFixed(2)
+      $('size').append('Kaplan-Yorke dimension ', b)
+    }
+    if (now.tab === 'twins') repaint()
+  }
+})
