@@ -218,3 +218,242 @@ const judge = later(60, async () => {
     if (now.tab === 'twins') repaint()
   }
 })
+
+// The prints
+
+const sweep = { param: 0, watch: 0, from: 0, to: 1, home: [0, 1], columns: [], key: '', select: null }
+const plane = { var: 0, value: 0, own: true }
+let crossings = null
+let sizes = null
+
+function paintSweep() {
+  if (!now.about.params.length) return print.say('Add a param in Equations to sweep it')
+  print.sweep({
+    ...sweep,
+    name: now.about.params[sweep.param].name,
+    watch: now.about.vars[sweep.watch],
+    now: now.params[sweep.param],
+    growth: true,
+  })
+}
+
+function runSweep() {
+  if (!now.about.params.length) return paintSweep()
+  const { param, watch, from, to } = sweep
+  const rest = state()
+  rest.params[param] = 0
+  // Moving the swept fader only moves the marker, so there is nothing to redo.
+  const key = JSON.stringify([rest, param, watch, from, to])
+  if (key === sweep.key) return paintSweep()
+  sweep.key = key
+  const columns = now.about.map ? 720 : 300
+  const old = sweep.columns
+  sweep.columns = new Array(columns).fill(null)
+  let count = 0
+  sweeper.sweep(
+    { state: state(), param, from, to, watch, columns, count: now.about.map ? 160 : 70, steps: now.about.map ? 3000 : 12000 },
+    (part, done) => {
+      for (const c of part) sweep.columns[c.i] = c
+      count += part.length
+      // Keep the previous picture until the new one has a shape.
+      if (now.tab === 'sweep' && (done || !old.length || count > columns / 16)) paintSweep()
+    },
+  )
+}
+
+async function runSection() {
+  const { about } = now
+  if (about.map) {
+    // A map is already a section, so show its points directly.
+    const points = await measure.latest('rows', { state: state() })
+    if (!points) return
+    const wide = about.vars.length + 1
+    const count = Math.min(points.length / wide - 1, 24000)
+    const flat = new Float32Array(Math.max(0, count) * 2)
+    for (let i = 0; i < count; i++) {
+      flat[i * 2] = points[i * wide + 1]
+      flat[i * 2 + 1] = about.vars.length > 1 ? points[i * wide + 2] : points[(i + 1) * wide + 1]
+    }
+    crossings = { points: flat, across: about.vars[0], up: about.vars[1] ?? `next ${about.vars[0]}` }
+  } else {
+    const points = await measure.latest('crossings', {
+      state: state(),
+      plane: plane.own ? null : { var: plane.var, value: plane.value },
+      count: 4000,
+      limit: 3000000,
+    })
+    if (!points) return
+    const wide = about.vars.length
+    const beat = plane.own && about.section?.every
+    const shown = about.vars.map((_, i) => i).filter((i) => beat || i !== plane.var)
+    const [a, b] = [shown[0] ?? 0, shown[1] ?? shown[0] ?? 0]
+    const flat = new Float32Array((points.length / wide) * 2)
+    for (let i = 0; i < flat.length / 2; i++) {
+      flat[i * 2] = points[i * wide + a]
+      flat[i * 2 + 1] = points[i * wide + b]
+    }
+    crossings = { points: flat, across: about.vars[a], up: about.vars[b] }
+  }
+  if (now.tab === 'section') print.section(crossings)
+}
+
+async function runDimension() {
+  const found = await measure.latest('dimensions', { state: state(), count: 250000, close: 5000 })
+  if (!found) return
+  sizes = found
+  if (now.tab !== 'dimension') return
+  print.dimension(found)
+  caption()
+}
+
+/** Draws the current print again without measuring anything. */
+function repaint() {
+  if (!now.about) return
+  if (now.tab === 'sweep') paintSweep()
+  if (now.tab === 'section' && crossings) print.section(crossings)
+  if (now.tab === 'dimension' && sizes) print.dimension(sizes)
+  if (now.tab === 'twins' && now.gaps) {
+    print.twins({ gaps: now.gaps, step: now.about.map ? 1 : now.step, rate: exponents?.exponents[0], name: now.about.map ? 'iterations' : 'time' })
+  }
+}
+
+const develop = later(140, () => {
+  if (now.tab === 'sweep') runSweep()
+  if (now.tab === 'section') runSection()
+  if (now.tab === 'dimension') runDimension()
+})
+
+function caption() {
+  const line = $('caption')
+  line.replaceChildren()
+  if (now.tab === 'sweep') {
+    line.textContent = 'Where the orbit settles for each value. Click to go there, drag to zoom in.'
+  } else if (now.tab === 'section') {
+    line.textContent = now.about.map
+      ? 'Every point the map visits.'
+      : plane.own && now.about.section?.every
+        ? 'One dot per beat of the driving force.'
+        : `One dot each time ${now.about.vars[plane.var]} rises through ${tidy(plane.value)}.`
+  } else if (now.tab === 'twins') {
+    line.textContent = 'Two orbits that begin one millionth apart, and the distance between them.'
+  } else {
+    line.textContent = sizes
+      ? `Box counting gives ${sizes.boxes.dimension.toFixed(2)}, and counting close pairs (in colour) gives ${sizes.pairs.dimension.toFixed(2)}.`
+      : 'Counting boxes and close pairs.'
+  }
+}
+
+function choice(label, names, value, change) {
+  const select = document.createElement('select')
+  select.ariaLabel = label
+  for (const [i, name] of names.entries()) select.add(new Option(name, i, false, i === value))
+  select.onchange = () => change(Number(select.value))
+  return select
+}
+
+function options() {
+  const box = $('options')
+  box.replaceChildren()
+  const { about } = now
+  if (now.tab === 'sweep' && about.params.length) {
+    if (sweep.from !== sweep.home[0] || sweep.to !== sweep.home[1]) {
+      const back = document.createElement('button')
+      back.textContent = 'Zoom out'
+      back.onclick = () => zoom(...sweep.home)
+      box.append(back)
+    }
+    box.append(
+      choice('Parameter to sweep', about.params.map((p) => p.name), sweep.param, (i) => {
+        sweep.param = i
+        const { from, to } = about.params[i]
+        sweep.home = [from, to]
+        zoom(from, to)
+      }),
+      'watch',
+      choice('Variable to watch', about.vars, sweep.watch, (i) => {
+        sweep.watch = i
+        runSweep()
+      }),
+    )
+  }
+  if (now.tab === 'section' && !about.map) {
+    const value = document.createElement('input')
+    value.type = 'number'
+    value.step = 'any'
+    value.value = tidy(plane.value)
+    value.ariaLabel = 'Height of the section'
+    value.onchange = () => {
+      plane.own = false
+      plane.value = Number(value.value) || 0
+      caption()
+      runSection()
+    }
+    const beat = about.section?.every ? ['beat'] : []
+    box.append(
+      choice('Variable to cut', [...about.vars, ...beat], plane.own && beat.length ? about.vars.length : plane.var, (i) => {
+        plane.own = i === about.vars.length
+        if (!plane.own) plane.var = i
+        options()
+        caption()
+        runSection()
+      }),
+    )
+    if (!(plane.own && beat.length)) box.append('=', value)
+  }
+}
+
+function zoom(from, to) {
+  sweep.from = from
+  sweep.to = to
+  options()
+  runSweep()
+}
+
+/** Sweep print: click to choose a value, drag to zoom. */
+{
+  const canvas = $('print')
+  let grab = null
+  const value = (e) => {
+    const { left, right, from, to } = print.area
+    const x = (e.offsetX - left) / (right - left)
+    return from + clamp(x, 0, 1) * (to - from)
+  }
+  canvas.onpointerdown = (e) => {
+    if (now.tab !== 'sweep' || !print.area || !now.about.params.length) return
+    grab = { x: e.offsetX, value: value(e) }
+    canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove = (e) => {
+    canvas.style.cursor = now.tab === 'sweep' ? 'crosshair' : ''
+    if (!grab || Math.abs(e.offsetX - grab.x) < 6) return
+    sweep.select = [grab.value, value(e)].sort((a, b) => a - b)
+    paintSweep()
+  }
+  canvas.onpointerup = (e) => {
+    if (!grab) return
+    const select = sweep.select
+    sweep.select = null
+    if (select && Math.abs(e.offsetX - grab.x) > 8) zoom(...select)
+    else setParam(sweep.param, tidy(value(e), sweep.to - sweep.from))
+    grab = null
+  }
+  canvas.onpointercancel = () => {
+    grab = sweep.select = null
+    paintSweep()
+  }
+}
+
+for (const button of $('print-tabs').children) {
+  button.onclick = () => {
+    const twin = now.tab === 'twins'
+    now.tab = button.dataset.print
+    for (const b of $('print-tabs').children) b.ariaSelected = String(b === button)
+    options()
+    caption()
+    if (now.tab === 'section' && !crossings) print.say('Collecting crossings')
+    if (now.tab === 'dimension' && !sizes) print.say('Counting boxes')
+    repaint()
+    develop()
+    if (twin !== (now.tab === 'twins')) redraw({ grow: now.tab === 'twins' })
+  }
+}
