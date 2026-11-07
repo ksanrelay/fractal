@@ -457,3 +457,52 @@ for (const button of $('print-tabs').children) {
     if (twin !== (now.tab === 'twins')) redraw({ grow: now.tab === 'twins' })
   }
 }
+
+// Faders
+
+function fillBank() {
+  const { about } = now
+  const params = now.bank === 'params'
+  $('tab-params').ariaSelected = String(params)
+  $('tab-start').ariaSelected = String(!params)
+  const items = params
+    ? about.params.map((p, i) => ({ ...p, rest: p.value, value: now.params[i] }))
+    : about.vars.map((name, i) => {
+        const rest = about.start[i]
+        const reach = Math.max(2, Math.abs(rest) * 2)
+        return { name, rest, value: now.start[i], from: -reach, to: reach }
+      })
+  bank = faders($('faders'), items, (i, value) => {
+    ;(params ? now.params : now.start)[i] = value
+    changed()
+  })
+}
+$('tab-params').onclick = () => {
+  now.bank = 'params'
+  fillBank()
+}
+$('tab-start').onclick = () => {
+  now.bank = 'start'
+  fillBank()
+}
+
+function setParam(i, value) {
+  now.params[i] = value
+  if (now.bank === 'params') bank.set(i, value)
+  changed()
+}
+
+$('solver').onchange = () => {
+  now.solver = $('solver').value
+  changed()
+}
+
+function changed() {
+  sizes = null
+  redraw()
+  judge()
+  if (now.tab === 'sweep') paintSweep()
+  develop()
+  remember()
+  if (!$('editor').hidden && document.activeElement !== $('code')) refreshCode()
+}
