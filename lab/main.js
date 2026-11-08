@@ -506,3 +506,78 @@ function changed() {
   remember()
   if (!$('editor').hidden && document.activeElement !== $('code')) refreshCode()
 }
+
+// Colour and finish
+
+function paint(gel) {
+  now.gel = gel
+  gel.stops.forEach((c, i) => document.documentElement.style.setProperty(`--gel-${i + 1}`, c))
+  print.gel = gel.stops
+  studio.paint(gel.stops)
+  for (const b of $('gels').children) {
+    b.ariaChecked = String(b.dataset.gel === gel.id)
+    b.tabIndex = b.dataset.gel === gel.id ? 0 : -1
+  }
+  repaint()
+  wake()
+}
+
+function radio(box, count, make, pick) {
+  for (let i = 0; i < count; i++) {
+    const b = document.createElement('button')
+    b.role = 'radio'
+    make(b, i)
+    b.onclick = () => pick(i)
+    b.onkeydown = (e) => {
+      const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
+      if (!by) return
+      e.preventDefault()
+      const next = (i + by + count) % count
+      pick(next)
+      box.children[next].focus()
+    }
+    box.append(b)
+  }
+}
+radio(
+  $('gels'),
+  GELS.length,
+  (b, i) => {
+    b.dataset.gel = GELS[i].id
+    b.ariaLabel = b.title = GELS[i].name
+    GELS[i].stops.forEach((c, k) => b.style.setProperty(`--${'abc'[k]}`, c))
+  },
+  (i) => {
+    paint(GELS[i])
+    remember()
+  },
+)
+function finish(i) {
+  studio.finish = i
+  for (const [k, b] of [...$('finishes').children].entries()) {
+    b.ariaChecked = String(k === i)
+    b.tabIndex = k === i ? 0 : -1
+  }
+  wake()
+}
+radio(
+  $('finishes'),
+  FINISHES.length,
+  (b, i) => {
+    b.dataset.finish = i
+    b.ariaLabel = b.title = FINISHES[i]
+  },
+  finish,
+)
+finish(0)
+
+$('again').onclick = () => redraw({ grow: true })
+function setMotion(on) {
+  motion = on
+  $('turn').ariaPressed = String(on)
+  $('turn').textContent = on ? 'Turning' : 'Still'
+  if (!on) studio.head = -1
+  wake()
+}
+$('turn').onclick = () => setMotion(!motion)
+setMotion(motion)
