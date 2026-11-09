@@ -581,3 +581,59 @@ function setMotion(on) {
 }
 $('turn').onclick = () => setMotion(!motion)
 setMotion(motion)
+
+// Opening a system
+
+/** Puts a system on show. `about` comes from the engine. */
+function put(id, source, about, given = {}) {
+  Object.assign(now, {
+    id,
+    source,
+    about,
+    params: about.params.map((p) => given[p.name] ?? p.value),
+    start: [...about.start],
+    solver: about.solver,
+    step: about.step,
+    gaps: null,
+  })
+  $('name').textContent = about.name
+  $('about').textContent = about.about
+  document.title = `${about.name}, Fractal lab`
+  $('solver').value = about.solver
+  $('solver-box').hidden = about.map
+  exponents = crossings = sizes = null
+  const s = about.sweep ?? { param: 0, watch: 0, from: about.params[0]?.from ?? 0, to: about.params[0]?.to ?? 1 }
+  Object.assign(sweep, s, { home: [s.from, s.to], columns: [], key: '', select: null })
+  Object.assign(plane, {
+    var: about.section?.var ?? 0,
+    value: about.section?.value ?? 0,
+    own: Boolean(about.section),
+  })
+  fillBank()
+  options()
+  caption()
+  document.fonts.load('600 20px Archivo').finally(() => {
+    studio.write(about.name)
+    wake()
+  })
+}
+
+async function choose(id, given = {}, gel = gelFor(id)) {
+  const system = systems.find((s) => s.id === id) ?? systems[0]
+  put(system.id, system.source, system, given)
+  ;[studio.angle, studio.tilt] = pose(system.id)
+  sway = 0
+  paint(gel)
+  if (!$('editor').hidden) refreshCode()
+  judge()
+  print.say('Exposing')
+  develop()
+  remember()
+  await redraw({ grow: true, jump: true })
+}
+
+$('pick').onclick = () => {
+  sheet ??= new Sheet($('sheet'), $('sheet-list'), systems, draw, (id) => choose(id))
+  sheet.open(now.id)
+}
+$('close-sheet').onclick = () => $('sheet').close()
