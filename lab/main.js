@@ -637,3 +637,56 @@ $('pick').onclick = () => {
   sheet.open(now.id)
 }
 $('close-sheet').onclick = () => $('sheet').close()
+
+// Equations
+
+const code = $('code')
+const refreshCode = later(120, async () => {
+  // Ask through a job that sets the engine up first, then read the file back.
+  code.value = await draw.ask('file', { state: state() })
+  codeState('')
+})
+function codeState(text, bad = false) {
+  $('code-state').textContent = text
+  $('code-state').classList.toggle('bad', bad)
+}
+function openEditor(on) {
+  $('editor').hidden = !on
+  $('edit').ariaExpanded = String(on)
+  if (on) {
+    refreshCode()
+    code.focus()
+  } else $('edit').focus()
+}
+$('edit').onclick = () => openEditor($('editor').hidden)
+$('close-editor').onclick = () => openEditor(false)
+
+async function compile() {
+  const source = code.value
+  const found = await draw.ask('load', { source })
+  if (source !== code.value) return
+  if (!found.good) {
+    codeState(`Line ${found.line}: ${found.message}.`, true)
+    code.setAttribute('aria-invalid', 'true')
+    return
+  }
+  code.removeAttribute('aria-invalid')
+  codeState('On show in the studio.')
+  put('own', source, found)
+  judge()
+  develop()
+  remember()
+  redraw({ jump: false })
+}
+code.oninput = later(280, compile)
+code.onkeydown = (e) => {
+  if (e.key === 'Escape') openEditor(false)
+}
+$('open-file').onclick = () => $('file').click()
+$('file').onchange = async () => {
+  const [file] = $('file').files
+  if (!file) return
+  code.value = await file.text()
+  $('file').value = ''
+  compile()
+}
