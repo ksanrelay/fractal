@@ -690,3 +690,69 @@ $('file').onchange = async () => {
   $('file').value = ''
   compile()
 }
+
+// Saving
+
+function download(blob, name) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+const fileName = () => (now.id === 'own' ? 'system' : now.id)
+
+const SAVE = {
+  picture() {
+    // Render once at a fixed large size, then hand the canvas back to the page.
+    const ratio = stage.clientWidth / stage.clientHeight
+    stage.width = ratio >= 1 ? 3840 : Math.round(3840 * ratio)
+    stage.height = Math.round(stage.width / ratio)
+    const { head } = studio
+    studio.head = -1
+    studio.render()
+    stage.toBlob((blob) => download(blob, `${fileName()}.png`))
+    studio.head = head
+    wake()
+  },
+  async points() {
+    const rows = await measure.ask('rows', { state: state() })
+    const wide = now.about.vars.length + 1
+    const lines = [['t', ...now.about.vars].join(',')]
+    for (let i = 0; i < rows.length; i += wide) lines.push(rows.subarray(i, i + wide).join(','))
+    download(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), `${fileName()}.csv`)
+  },
+  async file() {
+    const text = await draw.ask('file', { state: state() })
+    download(new Blob([text], { type: 'text/plain' }), `${fileName()}.fractal`)
+  },
+  async link() {
+    remember.now()
+    try {
+      await navigator.clipboard.writeText(location.href)
+      note('Link copied')
+    } catch {
+      note('Copy the address from your browser instead')
+    }
+  },
+}
+function menu(open) {
+  $('save-list').hidden = !open
+  $('save').ariaExpanded = String(open)
+}
+$('save').onclick = () => menu($('save-list').hidden)
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.menu')) menu(false)
+})
+$('save-list').onclick = (e) => {
+  const kind = e.target.dataset.save
+  if (!kind) return
+  menu(false)
+  SAVE[kind]()
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('save-list').hidden) {
+    menu(false)
+    $('save').focus()
+  }
+})
