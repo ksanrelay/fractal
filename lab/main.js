@@ -756,3 +756,59 @@ document.addEventListener('keydown', (e) => {
     $('save').focus()
   }
 })
+
+// Links. A built-in system is its name and numbers; your own is the whole file.
+
+const pack = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text))).replaceAll('+', '-').replaceAll('/', '_')
+const unpack = (text) => new TextDecoder().decode(Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0)))
+
+function address() {
+  const query = new URLSearchParams()
+  now.about.params.forEach((p, i) => {
+    if (now.params[i] !== p.value) query.set(p.name, now.params[i])
+  })
+  if (now.gel !== gelFor(now.id)) query.set('gel', now.gel.id)
+  if (now.id === 'own') query.set('code', pack(now.source))
+  const rest = query.toString()
+  return `#${now.id}${rest ? `?${rest}` : ''}`
+}
+let written = ''
+const remember = later(300, () => remember.now())
+remember.now = () => {
+  written = address()
+  history.replaceState(null, '', written)
+}
+
+async function visit() {
+  const [id, rest] = location.hash.slice(1).split('?')
+  const query = new URLSearchParams(rest)
+  const given = {}
+  for (const [k, v] of query) if (k !== 'gel' && k !== 'code' && Number.isFinite(Number(v))) given[k] = Number(v)
+  const gel = query.has('gel') ? find(query.get('gel')) : undefined
+  if (id === 'own' && query.has('code')) {
+    try {
+      const source = unpack(query.get('code'))
+      const about = await draw.ask('load', { source })
+      if (about.good) {
+        put('own', source, about, given)
+        paint(gel ?? GELS[5])
+        judge()
+        develop()
+        return redraw({ grow: true, jump: true })
+      }
+    } catch {
+      // A damaged link. Fall through to the first system.
+    }
+    note('That link is damaged, so here is Lorenz instead')
+  }
+  return choose(id || 'lorenz', given, gel)
+}
+window.addEventListener('hashchange', () => {
+  if (location.hash !== written) visit()
+})
+
+const list = await draw.ask('list')
+systems = await Promise.all(list.map(async ({ id, source }) => ({ id, source, ...(await draw.ask('load', { source })) })))
+if (location.pathname.endsWith('/lab') || location.pathname.endsWith('/lab/')) $('home').href = '/'
+await visit()
+requestAnimationFrame(frame)
