@@ -1,5 +1,7 @@
 //! The `fractal` command.
 
+mod server;
+
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -8,12 +10,20 @@ use fractal::model::{Kind, Model};
 use fractal::solver::Method;
 use fractal::{report, systems};
 
-/// A studio for chaos.
+/// A studio for chaos. Run it without a command to open the lab in your browser.
 #[derive(Parser)]
 #[command(version)]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
+
+    /// Port for the lab
+    #[arg(long, default_value_t = 4848)]
+    port: u16,
+
+    /// Start the lab without opening a browser
+    #[arg(long)]
+    no_open: bool,
 }
 
 #[derive(Subcommand)]
@@ -39,11 +49,12 @@ enum Command {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let result = match cli.command {
-        Command::List => {
+        None => server::serve(cli.port, !cli.no_open),
+        Some(Command::List) => {
             list();
             Ok(())
         }
-        Command::Run { experiment, set, solver, out } => {
+        Some(Command::Run { experiment, set, solver, out }) => {
             run(&experiment, &set, solver.as_deref(), out)
         }
     };
