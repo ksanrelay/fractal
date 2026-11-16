@@ -96,10 +96,10 @@ Goal: say how chaotic a system is, with numbers that match the literature.
 
 Goal: reproduce an experiment without opening anything.
 
-- [ ] `fractal run`, for a file or a built-in system, with `--set` and `--solver`
-- [ ] Results folder: experiment file, trajectory, section, sweep and report
-- [ ] `fractal list`
-- [ ] `fractal` opens the lab in the browser
+- [x] `fractal run`, for a file or a built-in system, with `--set` and `--solver`
+- [x] Results folder: experiment file, trajectory, section, sweep and report
+- [x] `fractal list`
+- [x] `fractal` opens the lab in the browser
 
 ### Stage 4: Studio
 
@@ -115,15 +115,15 @@ Goal: make an orbit look like an object worth photographing.
 
 Goal: explore, measure and save, all in one screen.
 
-- [ ] Turntable, tilt and zoom
-- [ ] Parameter and start faders
-- [ ] System picker with a small studio picture of each system
-- [ ] Readout: verdict, exponents, dimension
-- [ ] Sweep print, with click to set and drag to zoom
-- [ ] Section, twins and dimension prints
-- [ ] Equation editor with live errors
-- [ ] Save as picture, CSV, `.fractal` file or link
-- [ ] Phone layout, keyboard use and reduced motion
+- [x] Turntable, tilt and zoom
+- [x] Parameter and start faders
+- [x] System picker with a small studio picture of each system
+- [x] Readout: verdict, exponents, dimension
+- [x] Sweep print, with click to set and drag to zoom
+- [x] Section, twins and dimension prints
+- [x] Equation editor with live errors
+- [x] Save as picture, CSV, `.fractal` file or link
+- [x] Phone layout, keyboard use and reduced motion
 
 ### Stage 6: Landing page
 
@@ -155,10 +155,10 @@ Goal: publish v0.1.0.
 |---|---|
 | 1. Engine | Done |
 | 2. Measurements | Done |
-| 3. Command line | Not started |
+| 3. Command line | Done |
 | 4. Studio | Done |
-| 5. Lab | In progress |
-| 6. Landing page | Not started |
+| 5. Lab | Done |
+| 6. Landing page | In progress |
 | 7. Release | Not started |
 
 ## Parked ideas
