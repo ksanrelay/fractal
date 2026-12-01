@@ -569,7 +569,7 @@ function setRoom(day) {
   document.body.dataset.tone = day ? 'day' : 'night'
   document.querySelector('meta[name=theme-color]').content = day ? '#ffffff' : '#000000'
   $('tone').textContent = day ? 'Black room' : 'White room'
-  studio.day = day ? 1 : 0
+  studio.day = glass.room = day ? 1 : 0
   print.day = day
   repaint()
   wake()

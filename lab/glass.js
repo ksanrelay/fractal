@@ -63,6 +63,8 @@ export class Glass {
     this.time = 0
     this.calm = matchMedia('(prefers-reduced-motion: reduce)')
     this.pointer = { x: -1e4, y: -1e4 }
+    /** What lies behind everything: 0 is black, 1 is white. */
+    this.room = 0
     /** Functions that draw into the first texture. Each gets `(target, ratio, dt)`. */
     this.scenes = new Set()
     /** Draws words and pictures with `draw()`. Set by the page if it needs them. */
@@ -161,7 +163,7 @@ export class Glass {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.raw.frame)
     gl.disable(gl.SCISSOR_TEST)
     gl.viewport(0, 0, w, h)
-    gl.clearColor(0, 0, 0, 1)
+    gl.clearColor(this.room, this.room, this.room, 1)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     for (const draw of this.scenes) draw(this.raw.frame, this.ratio, dt)
     this.#flat(this.raw.frame)
