@@ -1,4 +1,9 @@
-# Fractal
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-white.svg">
+    <img src="docs/logo/logo-black.svg" alt="Fractal" height="64">
+  </picture>
+</h1>
 
 A laboratory for nonlinear dynamics.
 

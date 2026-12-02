@@ -88,7 +88,8 @@ code, pre { font-family: var(--code); }
 }
 .nav a { text-decoration: none; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .nav .brand { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 600; letter-spacing: -0.025em; }
-.mark { width: 27px; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; }
+.mark { height: 24px; fill: currentColor; }
+.mark path + path { fill: #ff5c80; }
 .nav-links { display: flex; gap: 26px; }
 .nav-links a:hover { color: var(--accent); }
 .nav .solid { height: 42px; padding: 0 19px; }
