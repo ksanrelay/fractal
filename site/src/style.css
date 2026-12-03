@@ -159,3 +159,17 @@ header p, .pitch p, .write-panel > p { max-width: 46ch; text-wrap: pretty; }
     linear-gradient(var(--red), var(--red)) center / 100% 4px no-repeat,
     linear-gradient(#f3f4f4, #c3c6c8 42%, #8e9296 50%, #c9cccd 58%, #9da1a5);
 }
+
+/* Gallery */
+
+.gallery { padding: clamp(70px, 10vw, 150px) var(--edge); background: var(--paper); }
+.gallery header { display: grid; grid-template-columns: 1.5fr 1fr; align-items: end; gap: 20px 60px; margin-bottom: clamp(30px, 4vw, 60px); }
+.gallery ul { display: grid; grid-template-columns: repeat(6, 1fr); gap: 30px 14px; grid-auto-flow: dense; }
+.gallery .big { grid-column: span 2; grid-row: span 2; }
+.gallery .big:nth-child(8) { grid-column: 5 / span 2; }
+.gallery a { display: flex; flex-direction: column; height: 100%; text-decoration: none; line-height: 1.3; font-size: 15px; }
+.gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 3px; background: var(--wall); transition: filter 0.2s; }
+.gallery .big img { flex: 1; min-height: 0; height: 0; }
+.gallery a:hover img { filter: brightness(1.09) saturate(1.08); }
+.gallery strong { margin-top: 9px; font-weight: 620; font-size: 16px; }
+.gallery span { color: var(--ink-soft); }
