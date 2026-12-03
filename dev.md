@@ -158,13 +158,14 @@ v0.1.0.
 
 - [x] Glass compositor with refraction, frosting, dispersion and rim light
 - [x] Glass sliders, tabs and buttons that move like liquid
-- [x] Black room, white room, floor ring, reflection and cutting plane
+- [x] Black room, white room, floor ring and reflection
 - [x] New lab interface with more figures in the readout
 - [x] Still opening scene: a bifurcation diagram that appears once, with buttons to zoom in
 - [x] The page draws a frame only when something changes
 - [x] Words and pictures of the landing page drawn on the glass canvas
 - [x] Glass orb at the pointer of the landing page, which magnifies the bifurcation diagram and the gallery
 - [x] Slower scrolling
+- [x] New logo: one stem that divides into two arms and reads as F. Files are in `docs/logo`
 - [ ] Safari, Firefox and a real phone
 - [ ] Release, once approved
 
