@@ -173,3 +173,12 @@ header p, .pitch p, .write-panel > p { max-width: 46ch; text-wrap: pretty; }
 .gallery a:hover img { filter: brightness(1.09) saturate(1.08); }
 .gallery strong { margin-top: 9px; font-weight: 620; font-size: 16px; }
 .gallery span { color: var(--ink-soft); }
+
+/* Bifurcation diagram */
+
+.zoom { padding: clamp(70px, 9vw, 140px) var(--edge); color: var(--chalk); background: var(--desk-low); }
+.zoom header { display: grid; grid-template-columns: 1.1fr 1fr; align-items: end; gap: 20px 60px; }
+.zoom header p { color: var(--chalk-soft); max-width: 54ch; }
+.zoom-frame { margin: clamp(26px, 4vw, 54px) calc(var(--edge) * -1) 24px; }
+.zoom canvas { display: block; width: 100%; height: min(66vh, 720px); cursor: zoom-in; }
+.zoom-scale { display: flex; justify-content: space-between; gap: 20px; padding: 14px var(--edge) 0; font-variant-numeric: tabular-nums; color: var(--chalk-soft); }
