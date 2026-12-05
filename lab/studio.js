@@ -1,4 +1,4 @@
-// Draws orbits as lit objects in a grey studio.
+// Draws orbits as lit objects, in a black room or a white one.
 
 import { linear } from './gels.js'
 import { box, clamp, dot, look, mix, multiply, perspective, unit, cross, minus } from './math.js'
@@ -7,52 +7,57 @@ import * as shaders from './shaders.js'
 const FLOOR = -1.32
 const SIDES = 8
 const LAMP = [-0.35, 1, 0.3]
-export const FINISHES = ['Lacquer', 'Chrome', 'Clay']
+export const FINISHES = ['Lacquer', 'Chrome', 'Glass']
+
+/** Every studio on a page shares one set of compiled shaders. */
+const compiled = new WeakMap()
 
 export class Studio {
   /**
-   * @param {HTMLCanvasElement} canvas
-   * @param {{ plate?: boolean, sharp?: number, keep?: boolean }} options
+   * @param {HTMLCanvasElement | WebGL2RenderingContext} where A canvas of its own, or a
+   *   context it shares with the glass.
+   * @param {{ ring?: boolean, day?: boolean }} options
    */
-  constructor(canvas, { plate = true, sharp = 2, keep = false } = {}) {
-    const gl = canvas.getContext('webgl2', {
-      antialias: true,
-      alpha: false,
-      preserveDrawingBuffer: keep,
-      powerPreference: 'high-performance',
-    })
+  constructor(where, { ring = true, day = false } = {}) {
+    const own = where instanceof HTMLCanvasElement
+    const gl = own
+      ? where.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true })
+      : where
     if (!gl) throw new Error('This browser does not support WebGL 2.')
-    this.canvas = canvas
     this.gl = gl
-    this.sharp = sharp
-    this.plate = plate ? 1 : 0
+    this.ring = ring ? 1 : 0
+    this.day = day ? 1 : 0
     this.finish = 0
     this.angle = 0.6
     this.tilt = 0.13
     this.distance = 7.2
     this.shift = [0, 0]
-    this.tone = 1
+    this.lift = 0
     /** How much of the orbit is drawn, from 0 to 1. */
     this.grown = 1
     /** Where the travelling light is, from 0 to 1. Negative turns it off. */
     this.head = -1
+    /** A sheet that cuts the orbit: its height on the third axis, and how visible it is. */
+    this.slice = { at: 0, show: 0 }
+    this.dim = 1
     this.paths = []
     this.frame = null
-    this.sign = { half: [0, 0], at: [0, 0] }
     this.#build()
   }
 
   #build() {
     const gl = this.gl
     const beads = shaders.CAST.replace('precision', '#define BEADS\nprecision')
-    this.programs = {
+    this.programs = compiled.get(gl) ?? {
       tube: program(gl, shaders.TUBE, shaders.TUBE_SKIN),
       bead: program(gl, shaders.BEAD, shaders.BEAD_SKIN),
       tubeCast: program(gl, shaders.TUBE, shaders.CAST),
       beadCast: program(gl, shaders.BEAD, beads),
       blur: program(gl, shaders.SCREEN, shaders.BLUR),
-      set: program(gl, shaders.SET, shaders.SET_SKIN),
+      floor: program(gl, shaders.FLOOR, shaders.FLOOR_SKIN),
+      sheet: program(gl, shaders.FLOOR, shaders.SHEET_SKIN),
     }
+    compiled.set(gl, this.programs)
     const ring = []
     for (let i = 0; i <= SIDES; i++) {
       const a = (i / SIDES) * Math.PI * 2
@@ -60,54 +65,27 @@ export class Studio {
     }
     this.ring = buffer(gl, new Float32Array(ring))
     this.quad = buffer(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]))
-    this.set = this.#backdrop()
     this.empty = gl.createVertexArray()
 
     this.cast = target(gl, 1024, true)
     this.near = [target(gl, 256), target(gl, 256)]
     this.wide = [target(gl, 128), target(gl, 128)]
-    this.signTexture = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, this.signTexture)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
-    gl.enable(gl.DEPTH_TEST)
-  }
-
-  /** Floor, curve and wall as one strip, like a roll of paper. */
-  #backdrop() {
-    const gl = this.gl
-    const [front, back, curve, top, wide] = [9, -2.6, 2.6, 12, 26]
-    const profile = [[front, FLOOR, 0, 1]]
-    for (let i = 0; i <= 32; i++) {
-      const a = (i / 32) * (Math.PI / 2)
-      profile.push([
-        back - Math.sin(a) * curve,
-        FLOOR + curve - Math.cos(a) * curve,
-        Math.sin(a),
-        Math.cos(a),
-      ])
-    }
-    profile.push([back - curve, top, 1, 0])
-    const data = []
-    for (const [z, y, nz, ny] of profile) {
-      for (const x of [-wide, wide]) data.push(x, y, z, 0, ny, nz)
-    }
-    const vao = gl.createVertexArray()
-    gl.bindVertexArray(vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer(gl, new Float32Array(data)))
-    attribute(gl, 0, 3, 24, 0)
-    attribute(gl, 1, 3, 24, 12)
+    this.flatFloor = gl.createVertexArray()
+    gl.bindVertexArray(this.flatFloor)
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
+    attribute(gl, 0, 2, 0, 0)
     gl.bindVertexArray(null)
-    return { vao, count: data.length / 6 }
   }
 
   /**
    * Replaces what is on show.
-   * @param {{ points: Float32Array, stops: string[], beads?: boolean }[]} paths
+   * @param {{ points: Float32Array, stops: string[], beads?: boolean, glow?: number }[]} paths
+   *   `glow` makes beads shine, and gives their size.
    * @param {{ jump?: boolean }} options `jump` skips the glide to the new size.
    */
   show(paths, { jump = false } = {}) {
     const gl = this.gl
-    const goal = frameOf(paths.map((p) => p.points))
+    const goal = frameOf(paths.filter((p) => !p.glow).map((p) => p.points))
     // A repeating orbit would be drawn on top of itself many times. Once is cleaner.
     if (goal && paths.length === 1 && !paths[0].beads) {
       paths = [{ ...paths[0], points: once(paths[0].points, goal.scale) }]
@@ -133,41 +111,12 @@ export class Studio {
     if (path) path.stops = new Float32Array(stops.flatMap(linear))
   }
 
-  /** Paints a word on the wall. */
-  write(text, { font = 'Archivo', height = 0.95, at = [0, 0.75], widest = 8.6 } = {}) {
-    const gl = this.gl
-    const c = document.createElement('canvas')
-    const g = c.getContext('2d')
-    const face = `600 300px ${font}, sans-serif`
-    g.font = face
-    if ('fontStretch' in g) g.fontStretch = 'expanded'
-    const size = Math.max(1, g.measureText(text).width)
-    c.width = Math.min(4096, Math.ceil(size) + 40)
-    c.height = 420
-    g.font = face
-    if ('fontStretch' in g) g.fontStretch = 'expanded'
-    g.textBaseline = 'middle'
-    g.fillText(text, 20, 215, c.width - 40)
-    gl.bindTexture(gl.TEXTURE_2D, this.signTexture)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c)
-    gl.generateMipmap(gl.TEXTURE_2D)
-    smooth(gl, gl.LINEAR_MIPMAP_LINEAR)
-    let half = [(height * c.width) / c.height, height]
-    if (half[0] > widest / 2) half = half.map((h) => (h * widest) / 2 / half[0])
-    this.sign = { half: text ? half : [0, 0], at }
-  }
-
-  resize() {
-    const ratio = Math.min(window.devicePixelRatio || 1, this.sharp)
-    const w = Math.max(1, Math.round(this.canvas.clientWidth * ratio))
-    const h = Math.max(1, Math.round(this.canvas.clientHeight * ratio))
-    if (this.canvas.width !== w || this.canvas.height !== h) {
-      this.canvas.width = w
-      this.canvas.height = h
-    }
-  }
-
-  render() {
+  /**
+   * Draws into the current target.
+   * @param {{ x: number, y: number, w: number, h: number }} view In pixels from the bottom left.
+   * @param {WebGLFramebuffer | null} target
+   */
+  render(view = { x: 0, y: 0, w: this.gl.drawingBufferWidth, h: this.gl.drawingBufferHeight }, target = null) {
     if (!this.frame || !this.goal) return
     const gl = this.gl
     for (const key of ['scale', 'radius']) {
@@ -175,39 +124,61 @@ export class Studio {
     }
     this.frame.centre = this.frame.centre.map((c, i) => mix(c, this.goal.centre[i], 0.16))
 
+    gl.disable(gl.BLEND)
+    gl.enable(gl.DEPTH_TEST)
     const lampAt = unit(LAMP).map((v) => v * 6)
     const lamp = multiply(box(1.75, 1, 12), look(lampAt, [0, 0, 0], [0, 0, -1]))
     this.#castShadow(lamp)
 
-    const { width, height } = this.canvas
-    gl.viewport(0, 0, width, height)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target)
+    gl.viewport(view.x, view.y, view.w, view.h)
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(view.x, view.y, view.w, view.h)
+    gl.clearColor(this.day, this.day, this.day, 1)
     gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT)
     // On a tall screen, step back so the object still fits the width.
-    const aspect = width / height
-    const away = this.distance * Math.max(1, 1.08 / aspect)
-    const tilt = clamp(this.tilt, 0.015, 1.35)
+    const aspect = view.w / view.h
+    const tilt = clamp(this.tilt, 0.015, 1.5)
+    // Tall orbits, and flat ones seen from above, need a little more room as well.
+    const tall = this.goal.scale * (this.goal.half[1] * Math.cos(tilt) + this.goal.half[0] * Math.sin(tilt))
+    const away = this.distance * Math.max(1, 1.08 / aspect, tall / 1.2)
     const eye = [0, Math.sin(tilt) * away, Math.cos(tilt) * away]
-    const aim = [0, -0.06, 0]
-    const view = look(eye, aim)
-    const camera = multiply(perspective(0.44, aspect, 0.5, 60, this.shift), view)
-
-    this.#drawSet(camera, lamp, Math.min(1, aspect / 1.3))
+    const aim = [0, -0.06 + this.lift, 0]
+    const camera = multiply(perspective(0.44, aspect, 0.2, 60, this.shift), look(eye, aim))
     const forward = unit(minus(eye, aim))
     const right = unit(cross([0, 1, 0], forward))
     const up = cross(forward, right)
+
+    // First the reflection, then the floor over it, then the orbit itself.
+    this.#orbits(camera, eye, lamp, right, up, FLOOR)
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    this.#floor(camera, lamp)
+    this.#orbits(camera, eye, lamp, right, up, 0)
+    if (this.slice.show > 0.01) this.#sheet(camera)
+    gl.disable(gl.SCISSOR_TEST)
+  }
+
+  #orbits(camera, eye, lamp, right, up, mirror) {
+    const gl = this.gl
     for (const path of this.paths) {
+      if (path.glow && mirror) continue
       const p = path.beads ? this.programs.bead : this.programs.tube
       gl.useProgram(p.id)
       this.#place(p, path, camera, right, up)
+      gl.uniform1f(p.at('uMirror'), mirror)
       gl.uniform3fv(p.at('uEye'), eye)
       gl.uniformMatrix4fv(p.at('uLamp'), false, lamp)
       gl.uniform1f(p.at('uFinish'), this.finish)
-      const count = path.count * this.grown
-      gl.uniform1f(p.at('uHead'), this.head < 0 ? -1 : this.head * path.count)
+      gl.uniform1f(p.at('uDay'), this.day)
+      gl.uniform1f(p.at('uDim'), path.glow ? 1 : this.dim)
+      gl.uniform1f(p.at('uGlow'), path.glow ? 1 : 0)
+      gl.uniform1f(p.at('uHead'), this.head < 0 || path.glow ? -1 : this.head * path.count)
       gl.uniform1f(p.at('uTail'), Math.max(1, path.count * 0.022))
       texture(gl, p.at('uDepth'), 0, this.cast.depth)
-      path.draw(count)
+      // Shining beads mark places on the orbit, so the orbit must not hide them.
+      if (path.glow) gl.disable(gl.DEPTH_TEST)
+      path.draw(path.count * (path.glow ? this.slice.show : this.grown))
+      gl.enable(gl.DEPTH_TEST)
     }
   }
 
@@ -218,7 +189,7 @@ export class Studio {
     gl.uniform1f(p.at('uScale'), this.frame.scale)
     gl.uniform2f(p.at('uTurn'), Math.cos(this.angle), Math.sin(this.angle))
     // A second orbit is a little thinner, so it hides inside the first until they part.
-    gl.uniform1f(p.at('uRadius'), this.frame.radius * (path.index ? 0.92 : 1))
+    gl.uniform1f(p.at('uRadius'), path.glow || this.frame.radius * (path.index ? 0.92 : 1))
     gl.uniform3fv(p.at('uGel'), path.stops)
     if (path.beads) {
       gl.uniform3fv(p.at('uRight'), right)
@@ -238,9 +209,12 @@ export class Studio {
     for (const path of this.paths) {
       const p = path.beads ? this.programs.beadCast : this.programs.tubeCast
       gl.useProgram(p.id)
+      if (path.glow) continue
       this.#place(p, path, lamp, right, up)
+      gl.uniform1f(p.at('uMirror'), 0)
       path.draw(path.count * this.grown)
     }
+    gl.disable(gl.SCISSOR_TEST)
     gl.disable(gl.DEPTH_TEST)
     gl.bindVertexArray(this.empty)
     const p = this.programs.blur
@@ -261,28 +235,50 @@ export class Studio {
     gl.enable(gl.DEPTH_TEST)
   }
 
-  #drawSet(camera, lamp, room) {
+  #floor(camera, lamp) {
     const gl = this.gl
-    const p = this.programs.set
+    const p = this.programs.floor
     gl.useProgram(p.id)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.depthMask(false)
     gl.uniformMatrix4fv(p.at('uCamera'), false, camera)
     gl.uniformMatrix4fv(p.at('uLamp'), false, lamp)
+    gl.uniform1f(p.at('uFloor'), FLOOR)
     gl.uniform1f(p.at('uAngle'), this.angle)
-    gl.uniform1f(p.at('uPlate'), this.plate)
-    gl.uniform1f(p.at('uTone'), this.tone)
-    gl.uniform4f(p.at('uSignBox'), ...this.sign.at, ...this.sign.half.map((h) => h * room))
+    gl.uniform1f(p.at('uDay'), this.day)
+    gl.uniform1f(p.at('uRing'), this.ring)
     texture(gl, p.at('uNear'), 0, this.near[1].color)
     texture(gl, p.at('uWide'), 1, this.wide[1].color)
-    texture(gl, p.at('uSign'), 2, this.signTexture)
-    gl.bindVertexArray(this.set.vao)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, this.set.count)
+    gl.bindVertexArray(this.flatFloor)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.depthMask(true)
+    gl.disable(gl.BLEND)
+  }
+
+  #sheet(camera) {
+    const gl = this.gl
+    const p = this.programs.sheet
+    gl.useProgram(p.id)
+    gl.enable(gl.BLEND)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+    gl.depthMask(false)
+    gl.uniformMatrix4fv(p.at('uCamera'), false, camera)
+    gl.uniform1f(p.at('uFloor'), (this.slice.at - this.frame.centre[2]) * this.frame.scale)
+    gl.uniform1f(p.at('uDay'), this.day)
+    gl.uniform1f(p.at('uShow'), this.slice.show)
+    gl.bindVertexArray(this.flatFloor)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+    gl.depthMask(true)
+    gl.disable(gl.BLEND)
   }
 }
 
 /** One orbit in graphics memory. */
 class Path {
-  constructor(gl, studio, { points, stops, beads = false }, index) {
+  constructor(gl, studio, { points, stops, beads = false, glow = 0 }, index) {
     this.gl = gl
+    this.glow = glow
     this.beads = beads
     this.index = index
     this.stops = new Float32Array(stops.flatMap(linear))
@@ -366,6 +362,7 @@ function frameOf(all) {
   return {
     centre: low.map((l, i) => (l + high[i]) / 2),
     scale: 2.15 / longest,
+    half: [wide / 2, size[2] / 2],
     flat: Math.min(size[0], size[1]) < longest * 0.02,
   }
 }
@@ -423,7 +420,7 @@ function beadSize(points, { centre, scale }) {
   return clamp(0.4 / Math.sqrt(cells.size), 0.0068, 0.06)
 }
 
-function program(gl, vertex, fragment) {
+export function program(gl, vertex, fragment) {
   const id = gl.createProgram()
   for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
     const s = gl.createShader(kind)
@@ -446,26 +443,26 @@ function program(gl, vertex, fragment) {
   return { id, at }
 }
 
-function buffer(gl, data) {
+export function buffer(gl, data) {
   const b = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, b)
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
   return b
 }
 
-function attribute(gl, index, size, stride, offset, divisor = 0) {
+export function attribute(gl, index, size, stride, offset, divisor = 0) {
   gl.enableVertexAttribArray(index)
   gl.vertexAttribPointer(index, size, gl.FLOAT, false, stride, offset)
   gl.vertexAttribDivisor(index, divisor)
 }
 
-function texture(gl, place, unitNumber, id) {
+export function texture(gl, place, unitNumber, id) {
   gl.activeTexture(gl.TEXTURE0 + unitNumber)
   gl.bindTexture(gl.TEXTURE_2D, id)
   gl.uniform1i(place, unitNumber)
 }
 
-function smooth(gl, small = gl.LINEAR) {
+export function smooth(gl, small = gl.LINEAR) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
