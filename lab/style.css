@@ -142,8 +142,14 @@ select option { color: #000; background: #fff; }
 .room.saving .readout, .room.editing .controls, .room.picking > :not(.sheet, .hold) { visibility: hidden; }
 
 @media (min-width: 1121px) and (min-height: 641px) {
+  /* All three panels stand on one line at the bottom, clear of the orbit. */
+  .controls, .readout { align-self: end; }
   .room.editing { grid-template-columns: 440px minmax(0, 1fr) 288px; }
   .room.editing .head { flex-wrap: wrap; gap: 6px 14px; }
+}
+/* On a tall screen the open menu ends above the results, so they can stay. */
+@media (min-width: 1121px) and (min-height: 860px) {
+  .room.saving .readout { visibility: visible; }
 }
 @media (min-width: 1121px) and (max-width: 1360px) and (min-height: 641px) {
   .room.editing { grid-template-columns: 440px minmax(0, 1fr) 0; }
