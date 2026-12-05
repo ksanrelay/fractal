@@ -182,3 +182,26 @@ header p, .pitch p, .write-panel > p { max-width: 46ch; text-wrap: pretty; }
 .zoom-frame { margin: clamp(26px, 4vw, 54px) calc(var(--edge) * -1) 24px; }
 .zoom canvas { display: block; width: 100%; height: min(66vh, 720px); cursor: zoom-in; }
 .zoom-scale { display: flex; justify-content: space-between; gap: 20px; padding: 14px var(--edge) 0; font-variant-numeric: tabular-nums; color: var(--chalk-soft); }
+
+/* Live editor */
+
+.write { position: relative; min-height: 100vh; display: grid; align-items: center; overflow: hidden; }
+.write-panel { position: relative; width: min(500px, 100%); margin: 60px var(--edge); }
+.write-panel h2 { margin-bottom: 14px; }
+.write textarea {
+  display: block;
+  width: 100%;
+  height: 356px;
+  margin: 22px 0 10px;
+  padding: 16px 18px;
+  border: 0;
+  border-radius: 5px;
+  resize: vertical;
+  color: var(--chalk);
+  background: var(--desk);
+  box-shadow: 0 24px 60px rgb(20 21 23 / 0.3);
+  font: 14px/1.6 var(--code);
+  white-space: pre;
+}
+.write .bad { color: #7c0f05; font-weight: 600; }
+.write .actions { margin-top: 18px; }
