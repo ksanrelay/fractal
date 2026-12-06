@@ -205,3 +205,22 @@ header p, .pitch p, .write-panel > p { max-width: 46ch; text-wrap: pretty; }
 }
 .write .bad { color: #7c0f05; font-weight: 600; }
 .write .actions { margin-top: 18px; }
+
+/* Install */
+
+.install { display: grid; grid-template-columns: 1fr 1.15fr; gap: 50px 80px; padding: clamp(70px, 10vw, 150px) var(--edge); background: var(--paper); }
+.install header p { margin-top: 20px; }
+.install .actions { margin-top: 28px; }
+.install code { font-family: var(--code); font-size: 15px; }
+.command { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 12px 12px 20px; border-radius: 6px; color: var(--chalk); background: var(--desk); }
+.command code { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.command .button { min-height: 38px; flex: none; }
+.install dl { margin-top: 34px; display: grid; gap: 24px; }
+.install dt code { font-weight: 650; }
+.install dt { overflow-wrap: anywhere; }
+.install dd { margin: 4px 0 0; max-width: 56ch; color: var(--ink-soft); }
+
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; padding: 34px var(--edge) 40px; font-size: 16px; }
+.footer p { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+.footer p:first-child { display: block; }
+.footer a { text-underline-offset: 4px; }
