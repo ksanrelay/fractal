@@ -1,4 +1,5 @@
-// A row of vertical faders, one per number.
+// A glass slider for every number. The glass is drawn by `glass.js`.
+
 
 /** Rounds to a sensible number of digits for the size of the range. */
 export function tidy(value, span = Math.abs(value) || 1) {
@@ -11,7 +12,7 @@ export function tidy(value, span = Math.abs(value) || 1) {
  * @param {{ name: string, value: number, from: number, to: number, rest: number }[]} items
  * @param {(index: number, value: number) => void} change
  */
-export function faders(box, items, change) {
+export function sliders(box, items, change) {
   box.replaceChildren()
   if (!items.length) {
     const p = document.createElement('p')
@@ -20,34 +21,33 @@ export function faders(box, items, change) {
     box.append(p)
     return { set() {} }
   }
-  const all = items.map((item, i) => {
-    const { name, from, to, rest } = item
+  const all = items.map(({ name, value: first, from, to, rest }, i) => {
     const root = document.createElement('div')
-    root.className = 'fader'
+    root.className = 'slider'
+    const top = document.createElement('div')
+    const label = document.createElement('label')
+    label.htmlFor = `slider-${i}`
+    label.textContent = name
     const number = document.createElement('input')
     number.type = 'number'
     number.step = 'any'
     number.ariaLabel = `${name}, exact value`
-    const slot = document.createElement('div')
-    slot.className = 'slot'
     const range = document.createElement('input')
     range.type = 'range'
-    range.id = `fader-${i}`
+    range.id = label.htmlFor
     range.min = from
     range.max = to
     range.step = (to - from) / 1000
     range.title = 'Double-click to reset'
-    const label = document.createElement('label')
-    label.htmlFor = range.id
-    label.textContent = name
-    slot.append(range)
-    root.append(number, slot, label)
+    range.dataset.slide = ''
+    top.append(label, number)
+    root.append(top, range)
 
     const show = (value) => {
       number.value = tidy(value, to - from)
       range.value = value
     }
-    show(item.value)
+    show(first)
     range.oninput = () => {
       const value = tidy(Number(range.value), to - from)
       number.value = value

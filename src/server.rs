@@ -20,15 +20,16 @@ const FILES: &[File] = lab![
     "engine.js" "text/javascript; charset=utf-8",
     "client.js" "text/javascript; charset=utf-8",
     "worker.js" "text/javascript; charset=utf-8",
+    "glass.js" "text/javascript; charset=utf-8",
     "studio.js" "text/javascript; charset=utf-8",
     "shaders.js" "text/javascript; charset=utf-8",
     "math.js" "text/javascript; charset=utf-8",
     "gels.js" "text/javascript; charset=utf-8",
-    "faders.js" "text/javascript; charset=utf-8",
+    "sliders.js" "text/javascript; charset=utf-8",
     "prints.js" "text/javascript; charset=utf-8",
     "sheet.js" "text/javascript; charset=utf-8",
     "engine.wasm" "application/wasm",
-    "archivo.woff2" "font/woff2",
+    "geist.woff2" "font/woff2",
     "icon.svg" "image/svg+xml",
 ];
 
