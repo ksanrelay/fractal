@@ -160,7 +160,7 @@ v0.1.0.
 - [x] Glass sliders, tabs and buttons that move like liquid
 - [x] Black room, white room, floor ring, reflection and cutting plane
 - [x] New lab interface with more figures in the readout
-- [x] Still opening scene: the orbit draws itself once, then turns only when dragged
+- [x] Still opening scene: a bifurcation diagram that appears once and zooms on a click
 - [x] The page draws a frame only when something changes
 - [x] Words and pictures of the landing page drawn on the glass canvas
 - [x] Glass orb at the pointer of the landing page, which magnifies the bifurcation diagram and the gallery

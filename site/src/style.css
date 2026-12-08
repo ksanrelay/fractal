@@ -99,35 +99,27 @@ code, pre { font-family: var(--code); }
 .pitch {
   position: absolute;
   left: var(--edge);
-  bottom: clamp(56px, 11vh, 120px);
-  pointer-events: none;
-  width: min(520px, calc(100% - var(--edge) * 2));
+  bottom: clamp(36px, 7vh, 72px);
+  width: min(620px, calc(100% - var(--edge) * 2));
 }
-.hero-orbit { position: absolute; inset: 0 0 0 36%; cursor: grab; touch-action: pan-y; }
-.hero-orbit:active { cursor: grabbing; }
-.hero-orbit:focus-visible { outline-offset: -6px; }
-.pitch h1 { font-size: clamp(52px, 7.6vw, 122px); line-height: 0.94; letter-spacing: -0.055em; }
-.pitch p { margin-top: 26px; color: var(--soft); font-size: 18px; }
+.pitch.away { visibility: hidden; }
+.hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: zoom-in; }
+.zoom-tools { position: absolute; right: var(--edge); bottom: clamp(36px, 7vh, 72px); display: flex; align-items: center; gap: 10px; }
+.zoom-tools p { height: 46px; padding: 0 20px; border-radius: 23px; line-height: 46px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.pitch h1 { font-size: clamp(46px, 5.6vw, 92px); line-height: 0.96; letter-spacing: -0.052em; }
+.pitch p { margin-top: 20px; max-width: 52ch; color: var(--soft); font-size: 18px; }
 .pitch .actions { margin-top: 28px; pointer-events: auto; width: fit-content; }
 
 /* Systems */
 
 .gallery { padding: clamp(110px, 12vw, 190px) var(--edge) clamp(80px, 9vw, 140px); }
-.gallery header, .zoom header { display: grid; grid-template-columns: 1.25fr 1fr; align-items: end; gap: 22px 60px; margin-bottom: clamp(36px, 5vw, 76px); }
-.gallery header p, .zoom header p { color: var(--soft); max-width: 54ch; }
+.gallery header { display: grid; grid-template-columns: 1.25fr 1fr; align-items: end; gap: 22px 60px; margin-bottom: clamp(36px, 5vw, 76px); }
+.gallery header p { color: var(--soft); max-width: 54ch; }
 .gallery ul { display: grid; grid-template-columns: repeat(5, 1fr); gap: 40px 20px; }
 .gallery a { display: block; text-decoration: none; border-radius: 12px; }
 .gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
 .gallery strong { display: block; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-weight: 550; line-height: 1.35; }
 .gallery span { display: block; color: var(--soft); font-size: 15px; }
-
-/* Bifurcations */
-
-.zoom { padding: clamp(110px, 12vw, 180px) 0 clamp(70px, 8vw, 120px); }
-.zoom header, .zoom-scale { margin-left: var(--edge); margin-right: var(--edge); }
-.zoom canvas { display: block; width: 100%; height: min(68vh, 760px); cursor: zoom-in; }
-.zoom-scale { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 26px; font-variant-numeric: tabular-nums; color: var(--soft); }
-.zoom-scale .button { color: var(--ink); }
 
 /* Equations */
 
@@ -164,14 +156,12 @@ code, pre { font-family: var(--code); }
 @media (max-width: 900px) {
   .nav { left: 12px; right: 12px; translate: none; justify-content: space-between; }
   .nav-links { display: none; }
-  .pitch { bottom: 40px; }
-  .hero-orbit { inset: 80px 0 46%; }
+  .pitch { bottom: 32px; }
+  .zoom-tools { bottom: 32px; }
+  .zoom-tools p { position: absolute; right: 0; bottom: 58px; margin: 0; white-space: nowrap; }
   .pitch p { margin-top: 16px; font-size: 16px; }
-  .gallery header, .zoom header { grid-template-columns: 1fr; }
+  .gallery header { grid-template-columns: 1fr; }
   .gallery ul { grid-template-columns: repeat(2, 1fr); gap: 28px 14px; }
-  .zoom canvas { height: 54vh; }
-  .zoom-scale { flex-wrap: wrap; }
-  .zoom-scale .actions { order: 3; width: 100%; }
   .write { align-items: end; padding-top: 62vh; }
   .write-panel { padding: 22px; border-radius: 28px; }
   .install { padding: 100px 12px; }
@@ -180,4 +170,12 @@ code, pre { font-family: var(--code); }
 }
 @media (prefers-reduced-motion: reduce) {
   .solid, .nav { transition: none; }
+}
+
+@media (max-width: 389px) {
+  .hero .solid, .hero .button { padding: 0 14px; font-size: 14px; }
+}
+
+@media (max-width: 340px) {
+  .pitch:not(.away) + .zoom-tools { display: none; }
 }

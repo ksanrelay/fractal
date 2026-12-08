@@ -5,7 +5,6 @@ import Install from './Install.jsx'
 import { FIRM, GUIDE, REPO } from './links.js'
 import Nav from './Nav.jsx'
 import Write from './Write.jsx'
-import Zoom from './Zoom.jsx'
 
 export default function App() {
   return (
@@ -14,7 +13,6 @@ export default function App() {
       <main id="top">
         <Hero />
         <Gallery />
-        <Zoom />
         <Write />
         <Install />
       </main>
