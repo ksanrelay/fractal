@@ -1,10 +1,9 @@
-// Measurements, drawn as ink on pale paper.
+// Measurements, drawn with thin lines on whatever lies behind them.
 
 import { clamp } from './math.js'
 
-const INK = '#1b1d1f'
-const SOFT = '#565a5f'
-const FAINT = 'rgb(20 21 23 / 0.12)'
+const NIGHT = { ink: '#ffffff', soft: 'rgb(255 255 255 / 0.62)', faint: 'rgb(255 255 255 / 0.10)', dot: 255, accent: '#6d6eff', quiet: 'rgb(255 255 255 / 0.34)' }
+const DAY = { ink: '#000000', soft: 'rgb(0 0 0 / 0.62)', faint: 'rgb(0 0 0 / 0.10)', dot: 0, accent: '#2b29e6', quiet: 'rgb(0 0 0 / 0.30)' }
 
 /** Round numbers that divide a range into about `count` parts. */
 function ticks(from, to, count) {
@@ -25,7 +24,11 @@ export class Print {
   constructor(canvas) {
     this.canvas = canvas
     this.g = canvas.getContext('2d', { willReadFrequently: true })
-    this.gel = ['#2a1fc4', '#e2408c', '#ffbd4d']
+    this.look = NIGHT
+  }
+
+  set day(on) {
+    this.look = on ? DAY : NIGHT
   }
 
   /** Clears the paper and returns its size in CSS pixels. */
@@ -39,7 +42,7 @@ export class Print {
     const g = this.g
     g.setTransform(ratio, 0, 0, ratio, 0, 0)
     g.clearRect(0, 0, w, h)
-    g.font = '12px Archivo, sans-serif'
+    g.font = '12px Geist, sans-serif'
     this.ratio = ratio
     return { w, h }
   }
@@ -50,8 +53,8 @@ export class Print {
     const x = (v) => left + ((v - x0) / (x1 - x0)) * (right - left)
     const y = (v) => bottom - ((v - y0) / (y1 - y0)) * (bottom - top)
     g.lineWidth = 1
-    g.fillStyle = SOFT
-    g.strokeStyle = FAINT
+    g.fillStyle = this.look.soft
+    g.strokeStyle = this.look.faint
     g.textBaseline = 'middle'
     g.textAlign = 'right'
     for (const v of ticks(y0, y1, Math.max(2, (bottom - top) / 38))) {
@@ -68,12 +71,12 @@ export class Print {
         if (x(v) > right - 26 && xName) continue
         g.fillText(short(v), x(v), bottom + 6)
       }
-      g.fillStyle = INK
+      g.fillStyle = this.look.ink
       g.textAlign = 'right'
       g.fillText(xName, right, bottom + 6)
     }
     if (yName) {
-      g.fillStyle = INK
+      g.fillStyle = this.look.ink
       g.textAlign = 'left'
       g.fillText(yName, left + 6, top + 1)
     }
@@ -82,14 +85,14 @@ export class Print {
 
   say(text) {
     const { w, h } = this.begin()
-    this.g.fillStyle = SOFT
+    this.g.fillStyle = this.look.soft
     this.g.textAlign = 'center'
     this.g.textBaseline = 'middle'
-    this.g.font = '14px Archivo, sans-serif'
+    this.g.font = '14px Geist, sans-serif'
     this.g.fillText(text, w / 2, h / 2)
   }
 
-  /** Adds up overlapping dots, so that places visited often come out darker. */
+  /** Adds up overlapping dots, so that places visited often stand out. */
   dots(points, size, strength) {
     const { canvas, g, ratio } = this
     const image = g.getImageData(0, 0, canvas.width, canvas.height)
@@ -102,9 +105,7 @@ export class Print {
         for (let b = Math.max(0, py); b < Math.min(height, py + s); b++) {
           const k = (b * width + a) * 4
           data[k + 3] = Math.min(255, data[k + 3] + strength * 255)
-          data[k] *= 0.7
-          data[k + 1] *= 0.7
-          data[k + 2] *= 0.7
+          data[k] = data[k + 1] = data[k + 2] = this.look.dot
         }
       }
     }
@@ -144,34 +145,34 @@ export class Print {
         if (!Number.isFinite(c.growth)) continue
         const at = x(from + ((to - from) * c.i) / (columns.length - 1))
         const tall = clamp(c.growth / top, -0.55, 1) * strip * 0.55
-        g.fillStyle = c.growth > 0 ? this.gel[1] : '#8b8f94'
+        g.fillStyle = c.growth > 0 ? this.look.accent : this.look.quiet
         g.fillRect(at - reach / 2, mid - Math.max(0, tall), reach + 0.5, Math.max(1, Math.abs(tall)))
       }
-      g.fillStyle = SOFT
+      g.fillStyle = this.look.soft
       g.textAlign = 'right'
       g.textBaseline = 'middle'
       g.fillText('λ', plot.left - 7, mid)
     }
-    g.fillStyle = SOFT
+    g.fillStyle = this.look.soft
     g.textBaseline = 'top'
     g.textAlign = 'center'
     for (const v of ticks(from, to, (plot.right - plot.left) / 90)) {
       if (x(v) < plot.right - 30) g.fillText(short(v), x(v), h - 19)
     }
-    g.fillStyle = INK
+    g.fillStyle = this.look.ink
     g.textAlign = 'right'
     g.fillText(name, plot.right, h - 19)
 
     if (select) {
-      g.fillStyle = 'rgb(20 21 23 / 0.14)'
+      g.fillStyle = this.look.faint
       g.fillRect(x(select[0]), plot.top, x(select[1]) - x(select[0]), h - 25 - plot.top)
     }
     if (now >= from && now <= to) {
       const at = x(now)
-      g.fillStyle = this.gel[1]
-      g.fillRect(at - 1, plot.top, 2, h - 25 - plot.top)
+      g.fillStyle = this.look.accent
+      g.fillRect(at - 0.75, plot.top, 1.5, h - 25 - plot.top)
       g.beginPath()
-      g.arc(at, plot.top, 5, 0, Math.PI * 2)
+      g.arc(at, plot.top, 4, 0, Math.PI * 2)
       g.fill()
     }
   }
@@ -215,7 +216,7 @@ export class Print {
     })
     const g = this.g
     if (rate > 0) {
-      g.strokeStyle = this.gel[1]
+      g.strokeStyle = this.look.accent
       g.lineWidth = 2
       const end = Math.min(time, ((high - logs[0]) * Math.LN10) / rate)
       g.beginPath()
@@ -223,7 +224,7 @@ export class Print {
       g.lineTo(x(end), y(logs[0] + (rate * end) / Math.LN10))
       g.stroke()
     }
-    g.strokeStyle = INK
+    g.strokeStyle = this.look.ink
     g.lineWidth = 1.2
     g.beginPath()
     const skip = Math.max(1, Math.floor(gaps.length / ((plot.right - plot.left) * 2)))
@@ -250,7 +251,7 @@ export class Print {
       yText: () => '',
     })
     const g = this.g
-    for (const [points, fit, tone] of [[a, boxes, INK], [b, pairs, this.gel[1]]]) {
+    for (const [points, fit, tone] of [[a, boxes, this.look.ink], [b, pairs, this.look.accent]]) {
       const ys = points.filter((p) => p[0] >= x0).map((p) => p[1])
       const [low, high] = [Math.min(...ys), Math.max(...ys)]
       const y = (v) => frame.y(0.05 + (0.88 * (v - low)) / (high - low || 1))
