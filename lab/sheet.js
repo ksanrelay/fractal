@@ -1,6 +1,6 @@
-// The contact sheet: one small studio picture of every built-in system.
+// The list of systems, with a small picture of each one.
 
-import { gelFor } from './gels.js'
+import { GELS } from './gels.js'
 import { Studio } from './studio.js'
 
 export class Sheet {
@@ -8,15 +8,18 @@ export class Sheet {
     this.dialog = dialog
     this.client = client
     this.systems = systems
-    this.drawn = false
-    this.buttons = systems.map(({ id, name }) => {
+    /** Which room the pictures were taken in, if any. */
+    this.drawn = null
+    this.buttons = systems.map(({ id, name, map, vars }) => {
       const button = document.createElement('button')
       const canvas = document.createElement('canvas')
       canvas.width = 480
       canvas.height = 360
       const title = document.createElement('strong')
       title.textContent = name
-      button.append(canvas, title)
+      const kind = document.createElement('span')
+      kind.textContent = `${map ? 'Map' : 'Flow'}, ${vars.length} ${vars.length === 1 ? 'variable' : 'variables'}`
+      button.append(canvas, title, kind)
       button.onclick = () => {
         dialog.close()
         choose(id)
@@ -29,15 +32,15 @@ export class Sheet {
     }
   }
 
-  async open(current) {
+  async open(current, day) {
     for (const { id, button } of this.buttons) button.ariaCurrent = String(id === current)
     this.dialog.showModal()
-    if (this.drawn) return
-    this.drawn = true
+    if (this.drawn === day) return
+    this.drawn = day
     const canvas = document.createElement('canvas')
     canvas.width = 480
     canvas.height = 360
-    const studio = new Studio(canvas, { plate: false, keep: true })
+    const studio = new Studio(canvas, { ring: false, day })
     for (const [i, { id, canvas: print }] of this.buttons.entries()) {
       const system = this.systems[i]
       const points = await this.client.ask('path', { state: { source: system.source }, most: 40000, nudge: 0, settle: true })
@@ -72,7 +75,7 @@ export const pose = (id) => POSES[id] ?? [0.6, 0.2]
 /** Draws one system alone, close up. */
 export function portrait(studio, id, points, beads) {
   ;[studio.angle, studio.tilt] = pose(id)
-  studio.distance = 6.4
-  studio.show([{ points, stops: gelFor(id).stops, beads }], { jump: true })
+  studio.distance = 6.6
+  studio.show([{ points, stops: GELS[0].stops, beads }], { jump: true })
   studio.render()
 }
