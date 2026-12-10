@@ -50,8 +50,11 @@ class Spring {
 }
 
 export class Glass {
-  /** @param {HTMLCanvasElement} canvas Fills the window, behind the page. */
-  constructor(canvas) {
+  /**
+   * @param {HTMLCanvasElement} canvas Fills the window, behind the page.
+   * @param {{ orb?: boolean }} options `orb` puts a drop of glass at the pointer.
+   */
+  constructor(canvas, { orb = false } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
     if (!gl) throw new Error('This browser does not support WebGL 2.')
     this.canvas = canvas
@@ -84,12 +87,12 @@ export class Glass {
 
     this.listen = new AbortController()
     const { signal } = this.listen
-    this.orb = new Orb()
+    this.orb = orb ? new Orb() : null
     addEventListener('pointermove', (e) => {
       this.pointer = { x: e.clientX, y: e.clientY }
-      this.orb.on = e.pointerType !== 'touch'
+      if (orb) this.orb.on = e.pointerType !== 'touch'
     }, { signal })
-    document.documentElement.addEventListener('pointerleave', () => (this.orb.on = false), { signal })
+    if (orb) document.documentElement.addEventListener('pointerleave', () => (this.orb.on = false), { signal })
     this.#follow()
   }
 
@@ -116,7 +119,7 @@ export class Glass {
 
   /** Whether something is still in motion and needs another frame. */
   get busy() {
-    if (this.orb.busy) return true
+    if (this.orb?.busy) return true
     for (const p of this.parts.values()) if (p.busy || (p.liquid && p.seen && p.el.dataset.liquid === 'fade' && !this.calm.matches)) return true
     return false
   }
@@ -151,7 +154,7 @@ export class Glass {
     this.#size()
     const { width: w, height: h } = this.canvas
     for (const p of this.parts.values()) p.update(dt, this.pointer)
-    this.orb.update(dt, this.pointer, this.calm.matches)
+    this.orb?.update(dt, this.pointer, this.calm.matches)
     const parts = [...this.parts.values()].filter((p) => p.seen)
 
     // Under the glass: rooms, liquids, words.
@@ -181,7 +184,7 @@ export class Glass {
 
     // Controls and drops. The orb needs a copy of them to look through.
     const { orb } = this
-    this.#flat(orb.seen ? this.top.frame : null)
+    this.#flat(orb?.seen ? this.top.frame : null)
     this.#paste(this.over)
     for (const p of parts) {
       if (p.kind?.layer === 2) this.#glass(p, this.over)
@@ -190,7 +193,7 @@ export class Glass {
     // A bar that stays in place while the page moves under it.
     for (const p of parts) if (p.kind?.layer === 3) this.#glass(p, this.over)
 
-    if (orb.seen) {
+    if (orb?.seen) {
       this.#levels(this.top)
       this.#flat(null)
       this.#paste(this.top)

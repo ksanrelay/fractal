@@ -16,7 +16,7 @@ export function GlassPage({ children }) {
   useEffect(() => {
     let made
     try {
-      made = new Glass(canvas.current)
+      made = new Glass(canvas.current, { orb: true })
     } catch {
       // Without WebGL 2 the page falls back to plain text on black and white.
       return
