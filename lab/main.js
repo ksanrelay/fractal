@@ -1,11 +1,12 @@
 // The lab.
 
 import { Client } from './client.js'
-import { faders, tidy } from './faders.js'
-import { GELS, find, gelFor } from './gels.js'
+import { GELS, find } from './gels.js'
+import { Glass } from './glass.js'
 import { clamp } from './math.js'
 import { Print } from './prints.js'
 import { Sheet, pose } from './sheet.js'
+import { sliders, tidy } from './sliders.js'
 import { FINISHES, Studio } from './studio.js'
 
 const $ = (id) => document.getElementById(id)
@@ -17,12 +18,14 @@ const draw = new Client()
 const measure = new Client()
 const sweeper = new Client()
 
-const stage = $('stage')
+const hold = $('hold')
+let glass
 let studio
 try {
-  studio = new Studio(stage)
+  glass = new Glass($('stage'))
+  studio = new Studio(glass.gl)
 } catch (e) {
-  $('about').textContent = `${e.message} The studio needs it to draw.`
+  $('about').textContent = `${e.message} The lab needs it to draw.`
   throw e
 }
 const print = new Print($('print'))
@@ -37,6 +40,8 @@ const now = {
   solver: 'rk4',
   step: 0.01,
   gel: GELS[0],
+  day: false,
+  shown: [],
   tab: 'sweep',
   bank: 'params',
 }
@@ -87,13 +92,16 @@ async function redraw({ grow = false, jump = false } = {}) {
   const beads = now.about.map
   const { stops } = now.gel
   if (twin) {
-    const other = now.gel.id === 'chrome' ? find('ember') : find('chrome')
-    studio.show([{ points: result.a, stops, beads }, { points: result.b, stops: other.stops, beads }], { jump })
+    const other = now.gel.id === 'ember' ? find('silver') : find('ember')
+    now.shown = [{ points: result.a, stops, beads }, { points: result.b, stops: other.stops, beads }]
+    studio.show(now.shown, { jump })
     print.twins({ gaps: result.gaps, step: now.about.map ? 1 : now.step, rate: exponents?.exponents[0], name: now.about.map ? 'iterations' : 'time' })
     now.gaps = result.gaps
   } else {
     if (result.length < 6) note('The orbit leaves at once. Try other values.')
-    studio.show([{ points: result, stops, beads }], { jump })
+    now.shown = [{ points: result, stops, beads }]
+    studio.show(now.shown, { jump })
+    facts()
   }
   if (grow && !calm) {
     studio.grown = 0
@@ -123,26 +131,45 @@ function frame(time) {
     }
     studio.head = growing ? -1 : ((studio.head < 0 ? 0 : studio.head) + dt * 0.022) % 1.03
   }
-  if (!(motion || growing || holding || fresh-- > 0) || document.hidden) return
-  studio.resize()
-  studio.render()
+  if (!(motion || growing || holding || glass.busy || fresh-- > 0) || document.hidden) return
+  glass.frame(dt)
 }
 
+/** The orbit sits in the middle of the space that the panels leave free. */
+glass.scenes.add((target, ratio) => {
+  const { innerWidth: w, innerHeight: h } = window
+  const roomy = w > 1120 && h > 640
+  const { width, height } = glass.canvas
+  if (roomy) {
+    const low = $('prints').getBoundingClientRect().top
+    const { left, right } = $('prints').getBoundingClientRect()
+    studio.shift = [(left + right) / w - 1, 1 - (low + 40) / h]
+    studio.render({ x: 0, y: 0, w: width, h: height }, target)
+  } else {
+    // On a small screen the picture scrolls away with the page.
+    const tall = Math.round(h * 0.62 * ratio)
+    studio.shift = [0, 0]
+    studio.render({ x: 0, y: height - tall + Math.round(scrollY * ratio), w: width, h: tall }, target)
+  }
+})
+addEventListener('pointermove', () => (fresh = Math.max(fresh, 12)))
+addEventListener('scroll', () => (fresh = Math.max(fresh, 12)), { passive: true })
+
 let holding = false
-stage.onpointerdown = (e) => {
+hold.onpointerdown = (e) => {
   holding = true
-  stage.setPointerCapture(e.pointerId)
+  hold.setPointerCapture(e.pointerId)
 }
-stage.onpointermove = (e) => {
+hold.onpointermove = (e) => {
   if (!holding) return
   studio.angle -= e.movementX * 0.008
   studio.tilt = clamp(studio.tilt + e.movementY * 0.005, 0.02, 1.3)
 }
-stage.onpointerup = stage.onpointercancel = () => {
+hold.onpointerup = hold.onpointercancel = () => {
   holding = false
   wake()
 }
-stage.addEventListener(
+hold.addEventListener(
   'wheel',
   (e) => {
     // On a small screen the page itself scrolls, so zoom only with a pinch there.
@@ -153,7 +180,7 @@ stage.addEventListener(
   },
   { passive: false },
 )
-stage.onkeydown = (e) => {
+hold.onkeydown = (e) => {
   const move = { ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key]
   if (move) {
     e.preventDefault()
@@ -166,7 +193,7 @@ stage.onkeydown = (e) => {
 new ResizeObserver(() => {
   wake()
   repaint()
-}).observe(stage)
+}).observe($('print'))
 
 // The readout
 
@@ -201,7 +228,7 @@ const judge = later(60, async () => {
         const wide = Math.sqrt(Math.abs(l) / top) * 50
         bar.style.setProperty('--wide', `${wide}%`)
         bar.style.setProperty('--from', `${l < 0 ? 50 - wide : 50}%`)
-        bar.style.setProperty('--tone', l > 0 ? 'var(--gel-2)' : '#8b8f94')
+        bar.style.setProperty('--tone', l > 0 ? 'var(--accent)' : 'var(--soft)')
         const number = document.createElement('span')
         const text = l.toFixed(Math.abs(l) >= 10 ? 2 : 3)
         number.textContent = Number(text) === 0 ? '0.000' : text.replace('-', '−')
@@ -209,15 +236,32 @@ const judge = later(60, async () => {
         return row
       }),
     )
-    $('size').replaceChildren()
-    if (found.size) {
-      const b = document.createElement('b')
-      b.textContent = found.size.toFixed(2)
-      $('size').append('Kaplan-Yorke dimension ', b)
-    }
+    facts()
     if (now.tab === 'twins') repaint()
   }
 })
+
+/** Numbers worth knowing about the run on screen. */
+function facts() {
+  const { about } = now
+  const points = now.shown[0]?.points.length / 3
+  const sum = exponents?.exponents.reduce((a, b) => a + b, 0)
+  const rows = [
+    ['Kaplan-Yorke dimension', exponents?.size ? exponents.size.toFixed(3) : '–'],
+    [about.map ? 'Area growth per step' : 'Volume growth rate', exponents?.exponents.length ? (Math.abs(sum) < 5e-4 ? '0' : sum.toFixed(3).replace('-', '−')) : '–'],
+    ...(about.map ? [] : [['Time step', String(now.step)]]),
+    [about.map ? 'Iterations' : 'Points on the orbit', points ? points.toLocaleString('en') : '–'],
+  ]
+  $('facts').replaceChildren(
+    ...rows.flatMap(([name, value]) => {
+      const dt = document.createElement('dt')
+      const dd = document.createElement('dd')
+      dt.textContent = name
+      dd.textContent = value
+      return [dt, dd]
+    }),
+  )
+}
 
 // The prints
 
@@ -242,7 +286,7 @@ function runSweep() {
   const { param, watch, from, to } = sweep
   const rest = state()
   rest.params[param] = 0
-  // Moving the swept fader only moves the marker, so there is nothing to redo.
+  // Moving the swept slider only moves the marker, so there is nothing to redo.
   const key = JSON.stringify([rest, param, watch, from, to])
   if (key === sweep.key) return paintSweep()
   sweep.key = key
@@ -458,7 +502,7 @@ for (const button of $('print-tabs').children) {
   }
 }
 
-// Faders
+// Sliders
 
 function fillBank() {
   const { about } = now
@@ -472,7 +516,7 @@ function fillBank() {
         const reach = Math.max(2, Math.abs(rest) * 2)
         return { name, rest, value: now.start[i], from: -reach, to: reach }
       })
-  bank = faders($('faders'), items, (i, value) => {
+  bank = sliders($('sliders'), items, (i, value) => {
     ;(params ? now.params : now.start)[i] = value
     changed()
   })
@@ -511,15 +555,28 @@ function changed() {
 
 function paint(gel) {
   now.gel = gel
-  gel.stops.forEach((c, i) => document.documentElement.style.setProperty(`--gel-${i + 1}`, c))
-  print.gel = gel.stops
+  for (const p of now.shown.slice(0, 1)) p.stops = gel.stops
   studio.paint(gel.stops)
   for (const b of $('gels').children) {
     b.ariaChecked = String(b.dataset.gel === gel.id)
     b.tabIndex = b.dataset.gel === gel.id ? 0 : -1
   }
+  wake()
+}
+
+function setRoom(day) {
+  now.day = day
+  document.body.dataset.tone = day ? 'day' : 'night'
+  document.querySelector('meta[name=theme-color]').content = day ? '#ffffff' : '#000000'
+  $('tone').textContent = day ? 'Black room' : 'White room'
+  studio.day = day ? 1 : 0
+  print.day = day
   repaint()
   wake()
+}
+$('tone').onclick = () => {
+  setRoom(!now.day)
+  remember()
 }
 
 function radio(box, count, make, pick) {
@@ -564,8 +621,7 @@ radio(
   $('finishes'),
   FINISHES.length,
   (b, i) => {
-    b.dataset.finish = i
-    b.ariaLabel = b.title = FINISHES[i]
+    b.textContent = FINISHES[i]
   },
   finish,
 )
@@ -575,7 +631,7 @@ $('again').onclick = () => redraw({ grow: true })
 function setMotion(on) {
   motion = on
   $('turn').ariaPressed = String(on)
-  $('turn').textContent = on ? 'Turning' : 'Still'
+  $('turn').textContent = on ? 'Pause' : 'Turn'
   if (!on) studio.head = -1
   wake()
 }
@@ -596,7 +652,7 @@ function put(id, source, about, given = {}) {
     step: about.step,
     gaps: null,
   })
-  $('name').textContent = about.name
+  $('name').textContent = $('title').textContent = about.name
   $('about').textContent = about.about
   document.title = `${about.name}, Fractal lab`
   $('solver').value = about.solver
@@ -612,13 +668,10 @@ function put(id, source, about, given = {}) {
   fillBank()
   options()
   caption()
-  document.fonts.load('600 20px Archivo').finally(() => {
-    studio.write(about.name)
-    wake()
-  })
+  wake()
 }
 
-async function choose(id, given = {}, gel = gelFor(id)) {
+async function choose(id, given = {}, gel = now.gel) {
   const system = systems.find((s) => s.id === id) ?? systems[0]
   put(system.id, system.source, system, given)
   ;[studio.angle, studio.tilt] = pose(system.id)
@@ -626,7 +679,7 @@ async function choose(id, given = {}, gel = gelFor(id)) {
   paint(gel)
   if (!$('editor').hidden) refreshCode()
   judge()
-  print.say('Exposing')
+  print.say('Computing')
   develop()
   remember()
   await redraw({ grow: true, jump: true })
@@ -634,9 +687,15 @@ async function choose(id, given = {}, gel = gelFor(id)) {
 
 $('pick').onclick = () => {
   sheet ??= new Sheet($('sheet'), $('sheet-list'), systems, draw, (id) => choose(id))
-  sheet.open(now.id)
+  $('room').classList.add('picking')
+  sheet.open(now.id, now.day)
+  wake()
 }
 $('close-sheet').onclick = () => $('sheet').close()
+$('sheet').onclose = () => {
+  $('room').classList.remove('picking')
+  wake()
+}
 
 // Equations
 
@@ -653,6 +712,8 @@ function codeState(text, bad = false) {
 function openEditor(on) {
   $('editor').hidden = !on
   $('edit').ariaExpanded = String(on)
+  $('room').classList.toggle('editing', on)
+  wake()
   if (on) {
     refreshCode()
     code.focus()
@@ -671,7 +732,7 @@ async function compile() {
     return
   }
   code.removeAttribute('aria-invalid')
-  codeState('On show in the studio.')
+  codeState('Valid. The orbit is up to date.')
   put('own', source, found)
   judge()
   develop()
@@ -704,16 +765,18 @@ const fileName = () => (now.id === 'own' ? 'system' : now.id)
 
 const SAVE = {
   picture() {
-    // Render once at a fixed large size, then hand the canvas back to the page.
-    const ratio = stage.clientWidth / stage.clientHeight
-    stage.width = ratio >= 1 ? 3840 : Math.round(3840 * ratio)
-    stage.height = Math.round(stage.width / ratio)
-    const { head } = studio
-    studio.head = -1
-    studio.render()
-    stage.toBlob((blob) => download(blob, `${fileName()}.png`))
-    studio.head = head
-    wake()
+    // A second studio takes the photograph, so the one on screen is not disturbed.
+    const canvas = document.createElement('canvas')
+    canvas.width = 3840
+    canvas.height = 2400
+    const camera = new Studio(canvas, { day: now.day })
+    for (const key of ['finish', 'angle', 'tilt', 'distance']) camera[key] = studio[key]
+    camera.show(now.shown, { jump: true })
+    camera.render()
+    canvas.toBlob((blob) => {
+      download(blob, `${fileName()}.png`)
+      camera.gl.getExtension('WEBGL_lose_context')?.loseContext()
+    })
   },
   async points() {
     const rows = await measure.ask('rows', { state: state() })
@@ -739,10 +802,12 @@ const SAVE = {
 function menu(open) {
   $('save-list').hidden = !open
   $('save').ariaExpanded = String(open)
+  $('room').classList.toggle('saving', open)
+  wake()
 }
 $('save').onclick = () => menu($('save-list').hidden)
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.menu')) menu(false)
+  if (!e.target.closest('#save-list, #save') && !$('save-list').hidden) menu(false)
 })
 $('save-list').onclick = (e) => {
   const kind = e.target.dataset.save
@@ -767,7 +832,8 @@ function address() {
   now.about.params.forEach((p, i) => {
     if (now.params[i] !== p.value) query.set(p.name, now.params[i])
   })
-  if (now.gel !== gelFor(now.id)) query.set('gel', now.gel.id)
+  if (now.gel !== GELS[0]) query.set('colour', now.gel.id)
+  if (now.day) query.set('room', 'white')
   if (now.id === 'own') query.set('code', pack(now.source))
   const rest = query.toString()
   return `#${now.id}${rest ? `?${rest}` : ''}`
@@ -783,15 +849,16 @@ async function visit() {
   const [id, rest] = location.hash.slice(1).split('?')
   const query = new URLSearchParams(rest)
   const given = {}
-  for (const [k, v] of query) if (k !== 'gel' && k !== 'code' && Number.isFinite(Number(v))) given[k] = Number(v)
-  const gel = query.has('gel') ? find(query.get('gel')) : undefined
+  for (const [k, v] of query) if (!['colour', 'code', 'room'].includes(k) && Number.isFinite(Number(v))) given[k] = Number(v)
+  const gel = query.has('colour') ? find(query.get('colour')) : GELS[0]
+  setRoom(query.get('room') === 'white')
   if (id === 'own' && query.has('code')) {
     try {
       const source = unpack(query.get('code'))
       const about = await draw.ask('load', { source })
       if (about.good) {
         put('own', source, about, given)
-        paint(gel ?? GELS[5])
+        paint(gel)
         judge()
         develop()
         return redraw({ grow: true, jump: true })
@@ -811,4 +878,5 @@ const list = await draw.ask('list')
 systems = await Promise.all(list.map(async ({ id, source }) => ({ id, source, ...(await draw.ask('load', { source })) })))
 if (location.pathname.endsWith('/lab') || location.pathname.endsWith('/lab/')) $('home').href = '/'
 await visit()
+document.fonts.ready.then(repaint)
 requestAnimationFrame(frame)
