@@ -55,10 +55,11 @@ h2 { font-size: 14px; font-weight: 550; }
   padding: var(--gap);
   pointer-events: none;
 }
-.room > * { pointer-events: auto; }
-.light { position: fixed; inset: 0; pointer-events: none !important; }
+/* Everything lies above the layer that catches drags on the orbit. */
+.room > * { pointer-events: auto; z-index: 1; }
+.light { position: fixed; inset: 0; z-index: 0; pointer-events: none !important; }
 [data-tone='day'] .light { visibility: hidden; }
-.hold { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; }
+.hold { position: absolute; inset: 0; z-index: 0; cursor: grab; touch-action: pan-y; }
 .hold:active { cursor: grabbing; }
 .hold:focus-visible { outline-offset: -4px; }
 
