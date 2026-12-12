@@ -89,8 +89,6 @@ uniform float uHead;      // position of the travelling light along the orbit
 uniform float uTail;
 uniform float uDay;       // 0 in the black room, 1 in the white one
 uniform float uMirror;
-uniform float uGlow;
-uniform float uDim;       // how strongly this orbit stands out
 out vec4 oColor;
 
 vec3 gel(float s) {
@@ -165,9 +163,7 @@ vec3 shade(vec3 p, vec3 n, float speed, float index) {
     float glow = pow(1.0 - behind / uTail, 2.2);
     c = mix(c, mix(vec3(2.4) + base * 2.0, base * 0.2, uDay), glow * 0.85);
   }
-  if (uGlow > 0.5) c = mix(vec3(3.0), vec3(0.75, 0.02, 0.08), uDay);
   c = film(c);
-  c = mix(vec3(uDay), c, uDim);
   // The reflection in the floor fades with depth.
   if (uMirror < 0.0) c = mix(vec3(uDay), c, 0.30 * exp(-(p.y - uMirror) * 1.7));
   return c;
@@ -279,21 +275,6 @@ void main() {
   float alpha = max(shade, line * mix(0.24, 0.20, uDay));
   vec3 tint = mix(vec3(0.0), wide.a > 0.0 ? wide.rgb / wide.a * 0.35 : vec3(0.0), 0.6);
   oColor = vec4(mix(vec3(1.0, 0.80, 0.84), tint, uDay), 1.0) * alpha;
-}
-`
-
-/** A flat sheet that cuts the orbit. */
-export const SHEET_SKIN = HEAD + `
-uniform float uDay;
-uniform float uShow;
-in vec3 vPoint;
-out vec4 oColor;
-void main() {
-  vec2 d = 1.3 - abs(vPoint.xz);
-  float inside = min(d.x, d.y);
-  float line = smoothstep(fwidth(inside) * 1.5, 0.0, abs(inside) - 0.002);
-  float a = (inside > 0.0 ? 0.10 : 0.0) + line * 0.75;
-  oColor = vec4(mix(vec3(1.0, 0.68, 0.74), vec3(0.81, 0.12, 0.29), uDay), 1.0) * a * uShow;
 }
 `
 

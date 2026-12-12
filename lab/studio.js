@@ -38,9 +38,6 @@ export class Studio {
     this.grown = 1
     /** Where the travelling light is, from 0 to 1. Negative turns it off. */
     this.head = -1
-    /** A sheet that cuts the orbit: its height on the third axis, and how visible it is. */
-    this.slice = { at: 0, show: 0 }
-    this.dim = 1
     this.paths = []
     this.frame = null
     this.#build()
@@ -56,7 +53,6 @@ export class Studio {
       beadCast: program(gl, shaders.BEAD, beads),
       blur: program(gl, shaders.SCREEN, shaders.BLUR),
       floor: program(gl, shaders.FLOOR, shaders.FLOOR_SKIN),
-      sheet: program(gl, shaders.FLOOR, shaders.SHEET_SKIN),
     }
     compiled.set(gl, this.programs)
     const ring = []
@@ -80,13 +76,12 @@ export class Studio {
 
   /**
    * Replaces what is on show.
-   * @param {{ points: Float32Array, stops: string[], beads?: boolean, glow?: number }[]} paths
-   *   `glow` makes beads shine, and gives their size.
+   * @param {{ points: Float32Array, stops: string[], beads?: boolean }[]} paths
    * @param {{ jump?: boolean }} options `jump` skips the glide to the new size.
    */
   show(paths, { jump = false } = {}) {
     const gl = this.gl
-    const goal = frameOf(paths.filter((p) => !p.glow).map((p) => p.points))
+    const goal = frameOf(paths.map((p) => p.points))
     // A repeating orbit would be drawn on top of itself many times. Once is cleaner.
     if (goal && paths.length === 1 && !paths[0].beads) {
       paths = [{ ...paths[0], points: once(paths[0].points, goal.scale) }]
@@ -155,14 +150,12 @@ export class Studio {
     gl.clear(gl.DEPTH_BUFFER_BIT)
     this.#floor(camera, lamp)
     this.#orbits(camera, eye, lamp, right, up, 0)
-    if (this.slice.show > 0.01) this.#sheet(camera)
     gl.disable(gl.SCISSOR_TEST)
   }
 
   #orbits(camera, eye, lamp, right, up, mirror) {
     const gl = this.gl
     for (const path of this.paths) {
-      if (path.glow && mirror) continue
       const p = path.beads ? this.programs.bead : this.programs.tube
       gl.useProgram(p.id)
       this.#place(p, path, camera, right, up)
@@ -171,15 +164,10 @@ export class Studio {
       gl.uniformMatrix4fv(p.at('uLamp'), false, lamp)
       gl.uniform1f(p.at('uFinish'), this.finish)
       gl.uniform1f(p.at('uDay'), this.day)
-      gl.uniform1f(p.at('uDim'), path.glow ? 1 : this.dim)
-      gl.uniform1f(p.at('uGlow'), path.glow ? 1 : 0)
-      gl.uniform1f(p.at('uHead'), this.head < 0 || path.glow ? -1 : this.head * path.count)
+      gl.uniform1f(p.at('uHead'), this.head < 0 ? -1 : this.head * path.count)
       gl.uniform1f(p.at('uTail'), Math.max(1, path.count * 0.022))
       texture(gl, p.at('uDepth'), 0, this.cast.depth)
-      // Shining beads mark places on the orbit, so the orbit must not hide them.
-      if (path.glow) gl.disable(gl.DEPTH_TEST)
-      path.draw(path.count * (path.glow ? this.slice.show : this.grown))
-      gl.enable(gl.DEPTH_TEST)
+      path.draw(path.count * this.grown)
     }
   }
 
@@ -190,7 +178,7 @@ export class Studio {
     gl.uniform1f(p.at('uScale'), this.frame.scale)
     gl.uniform2f(p.at('uTurn'), Math.cos(this.angle), Math.sin(this.angle))
     // A second orbit is a little thinner, so it hides inside the first until they part.
-    gl.uniform1f(p.at('uRadius'), path.glow || this.frame.radius * (path.index ? 0.92 : 1))
+    gl.uniform1f(p.at('uRadius'), this.frame.radius * (path.index ? 0.92 : 1))
     gl.uniform3fv(p.at('uGel'), path.stops)
     if (path.beads) {
       gl.uniform3fv(p.at('uRight'), right)
@@ -210,7 +198,6 @@ export class Studio {
     for (const path of this.paths) {
       const p = path.beads ? this.programs.beadCast : this.programs.tubeCast
       gl.useProgram(p.id)
-      if (path.glow) continue
       this.#place(p, path, lamp, right, up)
       gl.uniform1f(p.at('uMirror'), 0)
       path.draw(path.count * this.grown)
@@ -256,30 +243,12 @@ export class Studio {
     gl.depthMask(true)
     gl.disable(gl.BLEND)
   }
-
-  #sheet(camera) {
-    const gl = this.gl
-    const p = this.programs.sheet
-    gl.useProgram(p.id)
-    gl.enable(gl.BLEND)
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    gl.depthMask(false)
-    gl.uniformMatrix4fv(p.at('uCamera'), false, camera)
-    gl.uniform1f(p.at('uFloor'), (this.slice.at - this.frame.centre[2]) * this.frame.scale)
-    gl.uniform1f(p.at('uDay'), this.day)
-    gl.uniform1f(p.at('uShow'), this.slice.show)
-    gl.bindVertexArray(this.flatFloor)
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
-    gl.depthMask(true)
-    gl.disable(gl.BLEND)
-  }
 }
 
 /** One orbit in graphics memory. */
 class Path {
-  constructor(gl, studio, { points, stops, beads = false, glow = 0 }, index) {
+  constructor(gl, studio, { points, stops, beads = false }, index) {
     this.gl = gl
-    this.glow = glow
     this.beads = beads
     this.index = index
     this.stops = new Float32Array(stops.flatMap(linear))

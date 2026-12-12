@@ -153,6 +153,7 @@ glass.scenes.add((target, ratio) => {
   }
 })
 addEventListener('pointermove', () => (fresh = Math.max(fresh, 12)))
+document.documentElement.addEventListener('pointerleave', () => (fresh = Math.max(fresh, 12)))
 addEventListener('scroll', () => (fresh = Math.max(fresh, 12)), { passive: true })
 
 let holding = false

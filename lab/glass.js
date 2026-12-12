@@ -6,10 +6,11 @@
 //
 // The page marks its elements, and this file follows them around:
 //
-//   data-glass="panel | button | lens"   a piece of glass, shaped like the element
+//   data-glass="panel | bar | button"    a piece of glass, shaped like the element
 //   data-drop                            a droplet that follows the selected child
 //   data-slide                           a slider made of a groove and a glass thumb
 //   data-liquid                          a moving rose surface
+//   data-lens                            a place where the orb at the pointer grows and magnifies
 //   data-ink                             words and pictures that glass may bend (see `ink.js`
 //                                        of the site)
 
@@ -23,7 +24,6 @@ const KINDS = {
   nav: { layer: 3, bevel: 22, depth: 30, blur: 3.4, tint: 0.5, rim: 0.9 },
   button: { layer: 2, bevel: 15, depth: 18, blur: 1.4, tint: 0.1, rim: 0.9 },
   drop: { layer: 2, bevel: 13, depth: 14, blur: 0, tint: 0.12, rim: 1 },
-  lens: { layer: 2, bevel: 34, depth: 34, blur: 0, tint: 0, rim: 1, zoom: 2.4 },
 }
 
 /** Pulls a value towards a goal like a weight on a spring. */
@@ -82,9 +82,14 @@ export class Glass {
     gl.bindVertexArray(null)
     this.bare = gl.createVertexArray()
 
+    this.listen = new AbortController()
+    const { signal } = this.listen
+    this.orb = new Orb()
     addEventListener('pointermove', (e) => {
       this.pointer = { x: e.clientX, y: e.clientY }
-    })
+      this.orb.on = e.pointerType !== 'touch'
+    }, { signal })
+    document.documentElement.addEventListener('pointerleave', () => (this.orb.on = false), { signal })
     this.#follow()
   }
 
@@ -105,11 +110,13 @@ export class Glass {
 
   stop() {
     this.watch.disconnect()
+    this.listen.abort()
     this.scenes.clear()
   }
 
   /** Whether something is still in motion and needs another frame. */
   get busy() {
+    if (this.orb.busy) return true
     for (const p of this.parts.values()) if (p.busy || (p.liquid && p.seen && p.el.dataset.liquid === 'fade' && !this.calm.matches)) return true
     return false
   }
@@ -122,7 +129,7 @@ export class Glass {
     if (canvas.width === w && canvas.height === h && this.under) return
     canvas.width = w
     canvas.height = h
-    for (const old of [this.under, this.over]) {
+    for (const old of [this.under, this.over, this.top]) {
       if (old) {
         gl.deleteFramebuffer(old.frame)
         gl.deleteTexture(old.color)
@@ -134,6 +141,7 @@ export class Glass {
     }
     this.under = layer(gl, w, h)
     this.over = layer(gl, w, h)
+    this.top = layer(gl, w, h)
     this.raw = soft(gl, w, h)
   }
 
@@ -143,6 +151,7 @@ export class Glass {
     this.#size()
     const { width: w, height: h } = this.canvas
     for (const p of this.parts.values()) p.update(dt, this.pointer)
+    this.orb.update(dt, this.pointer, this.calm.matches)
     const parts = [...this.parts.values()].filter((p) => p.seen)
 
     // Under the glass: rooms, liquids, words.
@@ -170,8 +179,9 @@ export class Glass {
     }
     this.#levels(this.over)
 
-    // Controls, drops and lenses.
-    this.#flat(null)
+    // Controls and drops. The orb needs a copy of them to look through.
+    const { orb } = this
+    this.#flat(orb.seen ? this.top.frame : null)
     this.#paste(this.over)
     for (const p of parts) {
       if (p.kind?.layer === 2) this.#glass(p, this.over)
@@ -179,6 +189,13 @@ export class Glass {
     }
     // A bar that stays in place while the page moves under it.
     for (const p of parts) if (p.kind?.layer === 3) this.#glass(p, this.over)
+
+    if (orb.seen) {
+      this.#levels(this.top)
+      this.#flat(null)
+      this.#paste(this.top)
+      this.#glass(orb, this.top)
+    }
     gl.disable(gl.BLEND)
   }
 
@@ -281,6 +298,58 @@ export class Glass {
   }
 }
 
+/** Where text is typed or a value is dragged, the orb would only be in the way. */
+const QUIET = 'input, textarea, select'
+
+/**
+ * The drop of glass at the pointer. It trails a little, stretches as it moves, and grows
+ * into a magnifying glass over anything marked `data-lens`.
+ */
+class Orb {
+  on = false
+  seen = false
+  day = false
+  box = { x: 0, y: 0, w: 0, h: 0, round: 0 }
+  look = {}
+  lift = new Spring(0)
+  x = new Spring(0, 520, 38)
+  y = new Spring(0, 520, 38)
+  size = new Spring(0, 240, 25)
+
+  get busy() {
+    return this.x.moving || this.y.moving || this.size.moving
+  }
+
+  update(dt, pointer, calm) {
+    const under = this.on ? document.elementFromPoint(pointer.x, pointer.y) : null
+    const wide = Boolean(under?.closest('[data-lens]'))
+    this.size.goal = !under || under.closest(QUIET) ? 0 : wide ? 176 : 58
+    if (under) this.day = under.closest('[data-tone]')?.dataset.tone === 'day'
+    // It appears where the pointer is, and does not fly in from its last place.
+    if (calm || this.size.value < 1) {
+      this.x.jump(pointer.x)
+      this.y.jump(pointer.y)
+    }
+    this.x.goal = pointer.x
+    this.y.goal = pointer.y
+    this.x.step(dt)
+    this.y.step(dt)
+    if (calm) this.size.jump(this.size.goal)
+    else this.size.step(dt)
+    const size = Math.max(0, this.size.value)
+    this.seen = size > 1
+    if (!this.seen) return
+    const reach = size * 0.3
+    const sx = Math.min(reach, Math.abs(this.x.speed) * 0.012)
+    const sy = Math.min(reach, Math.abs(this.y.speed) * 0.012)
+    const w = size + sx - sy * 0.45
+    const h = size + sy - sx * 0.45
+    this.box = { x: this.x.value - w / 2, y: this.y.value - h / 2, w, h, round: Math.min(w, h) / 2 }
+    const big = clamp((size - 58) / 118, 0, 1)
+    this.look = { bevel: 24 + big * 10, depth: 16 + big * 18, blur: 0, tint: 0, rim: 1.05, zoom: 1.25 + big * 1.15 }
+  }
+}
+
 /** One marked element, and how it moves. */
 class Part {
   constructor(el) {
@@ -291,7 +360,6 @@ class Part {
     this.slide = slide !== undefined
     this.liquid = liquid !== undefined
     this.look = { ...(this.kind ?? KINDS.drop) }
-    if (el.dataset.zoom) this.look.zoom = Number(el.dataset.zoom)
     this.lift = new Spring(0, 260, 30)
     this.springs = null
     this.box = { x: 0, y: 0, w: 0, h: 0, round: 0 }
@@ -316,9 +384,9 @@ class Part {
     if (this.drop) return this.#drop(dt)
     const over =
       pointer.x > r.left && pointer.x < r.right && pointer.y > r.top && pointer.y < r.bottom
-    this.lift.goal = this.kind?.layer === 2 && !this.look.zoom && over && !el.disabled ? 1 : 0
+    this.lift.goal = this.kind?.layer === 2 && over && !el.disabled ? 1 : 0
     this.lift.step(dt)
-    const grow = this.kind?.layer === 2 && !this.look.zoom ? this.lift.value * 1.5 : 0
+    const grow = this.kind?.layer === 2 ? this.lift.value * 1.5 : 0
     Object.assign(box, { x: r.left - grow, y: r.top - grow, w: r.width + grow * 2, h: r.height + grow * 2 })
     const { borderTopLeftRadius: round } = this.style
     box.round = round.endsWith('%') ? (box.w * parseFloat(round)) / 100 : parseFloat(round) || 0
