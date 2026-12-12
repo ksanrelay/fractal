@@ -303,10 +303,10 @@ export class Glass {
     gl.uniform1f(p.at('uBlur'), look.blur && Math.max(0, look.blur + Math.log2(ratio) - 1))
     gl.uniform1f(p.at('uZoom'), look.zoom ?? 1)
     const tint = look.layer === 1 ? mix(look.tint, Math.max(look.tint, 0.7), tone) : look.tint
-    const body = look.milk ? 1 : mix(0.035, 1, tone)
+    const body = look.milk ? 1 : mix(0.075, 1, tone)
     gl.uniform4f(p.at('uTint'), body, body, body, tint)
     gl.uniform1f(p.at('uLift'), mix(1, 0.4, tone) * part.lift.value)
-    gl.uniform1f(p.at('uShade'), 0.1 * tone)
+    gl.uniform1f(p.at('uShade'), 0.15 * tone)
     gl.uniform1f(p.at('uShow'), part.show ?? 1)
     gl.uniform1f(p.at('uRim'), look.rim)
     texture(gl, p.at('uBack'), 0, from.color)
