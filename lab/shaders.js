@@ -366,9 +366,9 @@ void main() {
   vec2 p = vAt - uBox.xy;
   float d = edge(p);
   float cover = clamp(0.5 - d, 0.0, 1.0);
-  float below = edge(p - vec2(0.0, uBevel * 0.5));
-  // The shadow reaches zero before the drawn area ends, so no box shows around it.
-  float far = clamp(1.0 - max(below, 0.0) / (uBevel * 2.2), 0.0, 1.0);
+  // The shadow stays close to the shape, so that the shape does not look larger than it is.
+  float below = edge(p - vec2(0.0, uBevel * 0.08));
+  float far = clamp(1.0 - max(below, 0.0) / (uBevel * 0.6), 0.0, 1.0);
   float shadow = uShade * far * far * far;
   if (cover <= 0.0) {
     oColor = vec4(0.0, 0.0, 0.0, shadow * uShow);
@@ -399,11 +399,11 @@ void main() {
   vec3 around = textureLod(uBack, vec2(vAt.x + g.x * uBevel * 3.0, uView.y - vAt.y - g.y * uBevel * 3.0) / uView, 4.0).rgb;
   c += around * glance * 0.3;
   float lamp = dot(g, normalize(vec2(-0.55, -0.84)));
-  float line = smoothstep(uBevel * 0.02 + 1.6, 0.2, -d);
+  float line = smoothstep(1.15, 0.15, -d);
   float catch_ = pow(max(lamp, 0.0), 2.0) + 0.55 * pow(max(-lamp, 0.0), 3.0) + 0.06;
-  c += uRim * (line * catch_ * 0.30 + glance * catch_ * 0.10);
+  c += uRim * (line * catch_ * 0.40 + glance * catch_ * 0.03);
   // Light gathers inside the rim on the side away from the lamp.
-  c += min(uRim * uRim, 1.4) * 0.14 * pow(u, 1.6) * max(-lamp, 0.0) * (1.0 - glance);
+  c += min(uRim * uRim, 1.4) * 0.04 * pow(u, 1.6) * max(-lamp, 0.0) * (1.0 - glance);
   c += uLift * (0.02 + 0.06 * height);
   oColor = vec4(c * cover, cover + shadow * (1.0 - cover)) * uShow;
 }
