@@ -37,6 +37,7 @@ export function GlassPage({ children }) {
       fresh = Math.max(fresh, frames)
     }
     const wake = () => made.wake()
+    document.documentElement.addEventListener('pointerleave', wake)
     const events = ['scroll', 'resize', 'pointermove', 'pointerdown', 'keydown', 'focusin']
     for (const e of events) addEventListener(e, wake, { passive: true })
     // Pictures finish loading at any time, and `load` does not bubble.
@@ -85,6 +86,7 @@ export function GlassPage({ children }) {
       watch.disconnect()
       for (const e of events) removeEventListener(e, wake)
       document.removeEventListener('load', wake, true)
+      document.documentElement.removeEventListener('pointerleave', wake)
       lenis?.destroy()
       made.ink.stop()
       made.stop()
@@ -132,50 +134,4 @@ export function useStudio(place, options, tick) {
     // The studio is made once per place.
   }, [glass])
   return studio
-}
-
-/** A magnifying glass that follows the pointer over anything marked `data-lens`. */
-export function Lens() {
-  const lens = useRef(null)
-  useEffect(() => {
-    if (!matchMedia('(hover: hover)').matches) return
-    const at = { x: 0, y: 0, size: 0 }
-    const to = { x: 0, y: 0, size: 0 }
-    let frame = 0
-    const move = () => {
-      const s = calm() ? 1 : 0.2
-      for (const k in at) at[k] += (to[k] - at[k]) * s
-      const size = at.size < 1 ? 0 : at.size
-      Object.assign(lens.current.style, {
-        width: `${size}px`,
-        height: `${size}px`,
-        transform: `translate(${at.x - size / 2}px, ${at.y - size / 2}px)`,
-      })
-      const still = Math.abs(to.size - at.size) < 0.5 && Math.hypot(to.x - at.x, to.y - at.y) < 0.2
-      frame = still ? 0 : requestAnimationFrame(move)
-    }
-    const point = (x, y) => {
-      const over = document.elementFromPoint(x, y)?.closest('[data-lens]')
-      to.size = over ? 176 : 0
-      if (over && at.size < 1) Object.assign(at, { x, y })
-      Object.assign(to, { x, y })
-      frame ||= requestAnimationFrame(move)
-    }
-    const onMove = (e) => point(e.clientX, e.clientY)
-    const onScroll = () => at.size > 1 && point(to.x, to.y)
-    const onLeave = () => {
-      to.size = 0
-      frame ||= requestAnimationFrame(move)
-    }
-    addEventListener('pointermove', onMove)
-    addEventListener('scroll', onScroll, { passive: true })
-    document.documentElement.addEventListener('pointerleave', onLeave)
-    return () => {
-      cancelAnimationFrame(frame)
-      removeEventListener('pointermove', onMove)
-      removeEventListener('scroll', onScroll)
-      document.documentElement.removeEventListener('pointerleave', onLeave)
-    }
-  }, [])
-  return <div ref={lens} className="lens" data-glass="lens" aria-hidden="true" />
 }

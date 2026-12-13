@@ -33,7 +33,6 @@ export default function Nav() {
         Fractal
       </a>
       <div className="nav-links">
-        <a href="#method">Measurements</a>
         <a href="#systems">Systems</a>
         <a href="#write">Equations</a>
         <a href="#install">Install</a>

@@ -47,7 +47,6 @@ html:not(.glass-on) [data-glass='panel'], html:not(.glass-on) [data-glass='nav']
 .glass-on img[data-ink], .glass-on canvas[data-ink] { opacity: 0; }
 
 .stage { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
-.lens { position: fixed; left: 0; top: 0; width: 0; height: 0; border-radius: 50%; pointer-events: none; z-index: 5; }
 .light { position: absolute; inset: 0; pointer-events: none; }
 
 h1, h2 { font-weight: 550; letter-spacing: -0.04em; line-height: 1.02; text-wrap: balance; }
@@ -111,39 +110,11 @@ code, pre { font-family: var(--code); }
 .pitch p { margin-top: 26px; color: var(--soft); font-size: 18px; }
 .pitch .actions { margin-top: 28px; pointer-events: auto; width: fit-content; }
 
-/* Measurements */
-
-.method { padding: clamp(100px, 9vw, 136px) var(--edge) clamp(60px, 7vw, 110px); }
-section.method header { margin-bottom: 44px; }
-.method-room { position: relative; height: 660px; }
-.method-orbit { position: absolute; inset: 0 calc(var(--edge) * -1); }
-
-.reading { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: 430px; padding: 28px; border-radius: 32px; }
-.reading h3 { font-size: 32px; font-weight: 550; letter-spacing: -0.035em; line-height: 1.1; }
-.reading > p { margin-top: 12px; color: var(--soft); font-size: 16px; min-height: 4.5em; }
-.reading canvas { display: block; width: 100%; height: 250px; margin-top: 18px; }
-.reading pre { margin-top: 18px; padding: 16px 18px; border-radius: 16px; background: var(--field); font-size: 15px; line-height: 1.75; }
-.facts { margin-top: 16px; font-size: 15px; }
-.facts div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
-.facts dt { color: var(--soft); }
-.facts dd { font-variant-numeric: tabular-nums; font-weight: 500; white-space: nowrap; }
-.bars { display: grid; gap: 14px; margin: 24px 0 22px; }
-.bars li { display: grid; grid-template-columns: 1fr 78px; align-items: center; gap: 18px; font-variant-numeric: tabular-nums; }
-.bars span { text-align: right; font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
-.bars i { position: relative; height: 6px; border-radius: 3px; background: var(--field); }
-.bars i::before { content: ''; position: absolute; inset: 0 auto 0 var(--from); width: var(--wide); border-radius: 3px; background: #fff; }
-.bars .up::before { background: #ff5a7a; }
-
-.steps { position: absolute; left: 0; top: 0; padding: 7px; border-radius: 29px; }
-.steps > div { display: flex; }
-.steps button { height: 44px; padding: 0 22px; border-radius: 22px; font-size: 15px; font-weight: 500; color: var(--soft); }
-.steps button:hover, .steps [aria-current='true'] { color: var(--ink); }
-
 /* Systems */
 
 .gallery { padding: clamp(110px, 12vw, 190px) var(--edge) clamp(80px, 9vw, 140px); }
-.gallery header, .zoom header, .method header { display: grid; grid-template-columns: 1.25fr 1fr; align-items: end; gap: 22px 60px; margin-bottom: clamp(36px, 5vw, 76px); }
-.gallery header p, .zoom header p, .method header p { color: var(--soft); max-width: 54ch; }
+.gallery header, .zoom header { display: grid; grid-template-columns: 1.25fr 1fr; align-items: end; gap: 22px 60px; margin-bottom: clamp(36px, 5vw, 76px); }
+.gallery header p, .zoom header p { color: var(--soft); max-width: 54ch; }
 .gallery ul { display: grid; grid-template-columns: repeat(5, 1fr); gap: 40px 20px; }
 .gallery a { display: block; text-decoration: none; border-radius: 12px; }
 .gallery img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; }
@@ -195,20 +166,8 @@ section.method header { margin-bottom: 44px; }
   .nav-links { display: none; }
   .pitch { bottom: 40px; }
   .hero-orbit { inset: 80px 0 46%; }
-  .method-room { height: auto; }
-  section.method header { margin-bottom: 0; }
-  .method-orbit { position: relative; inset: auto; height: 46vh; margin: 0 calc(var(--edge) * -1); }
   .pitch p { margin-top: 16px; font-size: 16px; }
-  .reading { position: relative; top: auto; translate: none; width: auto; min-height: 420px; margin-top: 12px; padding: 20px; border-radius: 28px; }
-  .reading h3 { font-size: 26px; }
-  .reading > p { min-height: 0; margin-top: 8px; font-size: 15px; }
-  .reading canvas { height: 150px; margin-top: 10px; }
-  .facts { margin-top: 10px; }
-  .facts div { padding: 5px 0; }
-  .steps { position: relative; left: auto; top: auto; }
-  .steps > div { justify-content: space-between; }
-  .steps button { flex: 1; padding: 0 4px; font-size: 14px; }
-  .gallery header, .zoom header, .method header { grid-template-columns: 1fr; }
+  .gallery header, .zoom header { grid-template-columns: 1fr; }
   .gallery ul { grid-template-columns: repeat(2, 1fr); gap: 28px 14px; }
   .zoom canvas { height: 54vh; }
   .zoom-scale { flex-wrap: wrap; }

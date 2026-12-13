@@ -1,9 +1,8 @@
 import Gallery from './Gallery.jsx'
-import { GlassPage, Lens } from './glass.jsx'
+import { GlassPage } from './glass.jsx'
 import Hero from './Hero.jsx'
 import Install from './Install.jsx'
 import { FIRM, GUIDE, REPO } from './links.js'
-import Method from './Method.jsx'
 import Nav from './Nav.jsx'
 import Write from './Write.jsx'
 import Zoom from './Zoom.jsx'
@@ -14,7 +13,6 @@ export default function App() {
       <Nav />
       <main id="top">
         <Hero />
-        <Method />
         <Gallery />
         <Zoom />
         <Write />
@@ -30,7 +28,6 @@ export default function App() {
           <a href={`${REPO}/blob/main/LICENSE`}>MIT license</a>
         </p>
       </footer>
-      <Lens />
     </GlassPage>
   )
 }
