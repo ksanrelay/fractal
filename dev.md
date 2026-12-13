@@ -129,16 +129,16 @@ Goal: explore, measure and save, all in one screen.
 
 Goal: show what chaos is in one scroll, then hand over the lab.
 
-- [ ] React and Vite project in `site/`
-- [ ] Opening scene: scrolling raises one number and a single loop turns into chaos
-- [ ] Headline whose letter widths follow the orbit's own peaks
-- [ ] Gallery of systems
-- [ ] Bifurcation diagram that can be zoomed without end
-- [ ] Section on writing your own system
-- [ ] Install section
-- [ ] Lab served at `/lab`
-- [ ] Hosting configuration for `fractal.ksanrelay.in`
-- [ ] Checked at phone and desktop widths
+- [x] React and Vite project in `site/`
+- [x] Opening scene: scrolling raises one number and a single loop turns into chaos
+- [x] Headline whose letter widths follow the orbit's own peaks
+- [x] Gallery of systems
+- [x] Bifurcation diagram that can be zoomed without end
+- [x] Section on writing your own system
+- [x] Install section
+- [x] Lab served at `/lab`
+- [x] Hosting configuration for `fractal.ksanrelay.in`
+- [x] Checked at phone and desktop widths
 
 ### Stage 7: Release
 
@@ -158,8 +158,8 @@ Goal: publish v0.1.0.
 | 3. Command line | Done |
 | 4. Studio | Done |
 | 5. Lab | Done |
-| 6. Landing page | In progress |
-| 7. Release | Not started |
+| 6. Landing page | Done |
+| 7. Release | In progress |
 
 ## Parked ideas
 
