@@ -2,8 +2,8 @@
 
 import { clamp } from './math.js'
 
-const NIGHT = { ink: '#ffffff', soft: 'rgb(255 255 255 / 0.62)', faint: 'rgb(255 255 255 / 0.10)', dot: 255, accent: '#6d6eff', quiet: 'rgb(255 255 255 / 0.34)' }
-const DAY = { ink: '#000000', soft: 'rgb(0 0 0 / 0.62)', faint: 'rgb(0 0 0 / 0.10)', dot: 0, accent: '#2b29e6', quiet: 'rgb(0 0 0 / 0.30)' }
+const NIGHT = { ink: '#ffffff', soft: 'rgb(255 255 255 / 0.62)', faint: 'rgb(255 255 255 / 0.10)', dot: 255, accent: '#ff5a7a', quiet: 'rgb(255 255 255 / 0.34)' }
+const DAY = { ink: '#000000', soft: 'rgb(0 0 0 / 0.62)', faint: 'rgb(0 0 0 / 0.10)', dot: 0, accent: '#cf1f4b', quiet: 'rgb(0 0 0 / 0.30)' }
 
 /** Round numbers that divide a range into about `count` parts. */
 function ticks(from, to, count) {

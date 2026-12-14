@@ -2,11 +2,11 @@
 // medium speed, and fast.
 
 export const GELS = [
-  { id: 'indigo', name: 'Indigo', stops: ['#0b0a63', '#3432ff', '#dfe3ff'] },
+  { id: 'rose', name: 'Rose', stops: ['#7d1534', '#ff5c80', '#ffe6ea'] },
   { id: 'silver', name: 'Silver', stops: ['#3b3e46', '#a3a8b4', '#ffffff'] },
   { id: 'azure', name: 'Azure', stops: ['#03286b', '#0a7dff', '#c8f1ff'] },
   { id: 'violet', name: 'Violet', stops: ['#2c0a6e', '#8a3dff', '#f2dcff'] },
-  { id: 'ember', name: 'Ember', stops: ['#5c1005', '#ff4b1f', '#ffe0b8'] },
+  { id: 'amber', name: 'Amber', stops: ['#5a2a00', '#ff9d1c', '#fff0d0'] },
 ]
 
 export const find = (id) => GELS.find((g) => g.id === id) ?? GELS[0]

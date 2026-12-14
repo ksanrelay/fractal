@@ -109,7 +109,7 @@ vec3 room(vec3 d) {
   vec3 night = vec3(0.012);
   if (d.y > 0.02) night += 4.6 * panel(d.xz / d.y, vec2(-0.35, 0.25), vec2(0.95, 0.42), 0.10);
   if (d.x > 0.02) night += 3.2 * panel(d.yz / d.x, vec2(0.35, 0.35), vec2(1.10, 0.13), 0.04);
-  if (d.x < -0.02) night += vec3(0.55, 0.60, 3.4) * panel(d.yz / -d.x, vec2(0.25, -0.45), vec2(0.90, 0.34), 0.14);
+  if (d.x < -0.02) night += vec3(3.0, 0.75, 1.0) * panel(d.yz / -d.x, vec2(0.25, -0.45), vec2(0.90, 0.34), 0.14);
   vec3 day = vec3(mix(0.62, 1.7, smoothstep(-0.7, 0.8, d.y)));
   if (abs(d.x) > 0.02) day *= 1.0 - 0.86 * panel(d.yz / abs(d.x), vec2(0.15, 0.2), vec2(1.2, 0.20), 0.08);
   return mix(night, day, uDay);
@@ -165,7 +165,7 @@ vec3 shade(vec3 p, vec3 n, float speed, float index) {
     float glow = pow(1.0 - behind / uTail, 2.2);
     c = mix(c, mix(vec3(2.4) + base * 2.0, base * 0.2, uDay), glow * 0.85);
   }
-  if (uGlow > 0.5) c = mix(vec3(3.0), vec3(0.02, 0.02, 0.9), uDay);
+  if (uGlow > 0.5) c = mix(vec3(3.0), vec3(0.75, 0.02, 0.08), uDay);
   c = film(c);
   c = mix(vec3(uDay), c, uDim);
   // The reflection in the floor fades with depth.
@@ -278,7 +278,7 @@ void main() {
   // Dark lines and shadows on white, faint light lines on black.
   float alpha = max(shade, line * mix(0.24, 0.20, uDay));
   vec3 tint = mix(vec3(0.0), wide.a > 0.0 ? wide.rgb / wide.a * 0.35 : vec3(0.0), 0.6);
-  oColor = vec4(mix(vec3(0.75, 0.77, 1.0), tint, uDay), 1.0) * alpha;
+  oColor = vec4(mix(vec3(1.0, 0.80, 0.84), tint, uDay), 1.0) * alpha;
 }
 `
 
@@ -293,7 +293,7 @@ void main() {
   float inside = min(d.x, d.y);
   float line = smoothstep(fwidth(inside) * 1.5, 0.0, abs(inside) - 0.002);
   float a = (inside > 0.0 ? 0.10 : 0.0) + line * 0.75;
-  oColor = vec4(mix(vec3(0.62, 0.66, 1.0), vec3(0.10, 0.09, 0.85), uDay), 1.0) * a * uShow;
+  oColor = vec4(mix(vec3(1.0, 0.68, 0.74), vec3(0.81, 0.12, 0.29), uDay), 1.0) * a * uShow;
 }
 `
 
@@ -325,7 +325,7 @@ float edge(vec2 p) {
 `
 
 /**
- * A slowly folding field of indigo light. Noise displaces noise, which is what gives a
+ * A slowly folding field of rose light. Noise displaces noise, which is what gives a
  * liquid its long curled shapes.
  */
 const LIQUID = `
@@ -345,9 +345,9 @@ vec3 liquid(vec2 p, float t) {
   vec2 a = vec2(swell(p + vec2(0.0, t * 0.11)), swell(p + vec2(5.2, 1.3 - t * 0.09)));
   vec2 b = vec2(swell(p + 2.6 * a + vec2(1.7 + t * 0.07, 9.2)), swell(p + 2.6 * a + vec2(8.3, 2.8 - t * 0.06)));
   float f = swell(p + 2.8 * b);
-  vec3 c = mix(vec3(0.0), vec3(0.055, 0.045, 0.42), smoothstep(0.26, 0.50, f));
-  c = mix(c, vec3(0.20, 0.19, 1.0), smoothstep(0.44, 0.64, f + (b.x - 0.5) * 0.35));
-  c = mix(c, vec3(0.80, 0.84, 1.0), smoothstep(0.72, 0.96, f + (a.y - 0.42) * 0.55));
+  vec3 c = mix(vec3(0.0), vec3(0.36, 0.035, 0.10), smoothstep(0.26, 0.50, f));
+  c = mix(c, vec3(0.98, 0.33, 0.48), smoothstep(0.44, 0.64, f + (b.x - 0.5) * 0.35));
+  c = mix(c, vec3(1.0, 0.86, 0.88), smoothstep(0.72, 0.96, f + (a.y - 0.42) * 0.55));
   return c;
 }
 `
@@ -443,7 +443,7 @@ void main() {
   vec2 q = abs(vec2(from - half_, p.y)) - vec2(half_, uBox.w) + uRound;
   float front = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - uRound;
   float full = clamp(0.5 - front, 0.0, 1.0);
-  vec3 wet = liquid(vAt / (150.0 * uScale), uTime * 2.2) * 0.8 + vec3(0.13, 0.12, 0.72);
+  vec3 wet = liquid(vAt / (150.0 * uScale), uTime * 2.2) * 0.35 + vec3(0.72, 0.24, 0.35);
   oColor = mix(vec4(uTint.rgb, 1.0) * uTint.a, vec4(wet, 1.0), full) * cover;
 }
 `
@@ -467,7 +467,7 @@ void main() {
   float rim = min(p.y + uBox.w, uBox.w - p.y) / (uBox.w * 0.9);
   if (uFade > 1.5) {
     vec2 k = p / uBox.zw;
-    c = mix(c, vec3(0.16, 0.15, 0.95) * c.b, 0.8);
+    c = mix(c, vec3(0.96, 0.29, 0.44) * c.r, 0.8);
     // Black stays black: only the two lower corners carry light.
     float corner = length((abs(k) - vec2(1.05, 0.0)) * vec2(1.0, 0.0) + vec2(0.0, k.y - 1.05) * 0.8);
     c *= pow(smoothstep(0.85, 0.0, corner), 1.4);

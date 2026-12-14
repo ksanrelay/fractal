@@ -92,7 +92,7 @@ async function redraw({ grow = false, jump = false } = {}) {
   const beads = now.about.map
   const { stops } = now.gel
   if (twin) {
-    const other = now.gel.id === 'ember' ? find('silver') : find('ember')
+    const other = now.gel.id === 'silver' ? find('rose') : find('silver')
     now.shown = [{ points: result.a, stops, beads }, { points: result.b, stops: other.stops, beads }]
     studio.show(now.shown, { jump })
     print.twins({ gaps: result.gaps, step: now.about.map ? 1 : now.step, rate: exponents?.exponents[0], name: now.about.map ? 'iterations' : 'time' })

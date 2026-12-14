@@ -9,7 +9,7 @@
 //   data-glass="panel | button | lens"   a piece of glass, shaped like the element
 //   data-drop                            a droplet that follows the selected child
 //   data-slide                           a slider made of a groove and a glass thumb
-//   data-liquid                          a moving indigo surface
+//   data-liquid                          a moving rose surface
 //   data-ink                             words and pictures that glass may bend (see `ink.js`
 //                                        of the site)
 
@@ -244,7 +244,7 @@ export class Glass {
     gl.uniform1f(p.at('uBlur'), look.blur && Math.max(0, look.blur + Math.log2(ratio) - 1))
     gl.uniform1f(p.at('uZoom'), look.zoom ?? 1)
     const tint = day && look.layer === 1 ? Math.max(look.tint, 0.7) : look.tint
-    gl.uniform4f(p.at('uTint'), ...(look.milk || day ? [1, 1, 1] : [0.03, 0.03, 0.045]), tint)
+    gl.uniform4f(p.at('uTint'), ...(look.milk || day ? [1, 1, 1] : [0.035, 0.035, 0.035]), tint)
     gl.uniform1f(p.at('uLift'), (day ? 0.4 : 1) * part.lift.value)
     gl.uniform1f(p.at('uShade'), day ? 0.10 : 0)
     gl.uniform1f(p.at('uRim'), look.rim)

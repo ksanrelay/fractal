@@ -13,8 +13,8 @@
   --line: rgb(255 255 255 / 0.14);
   --field: rgb(255 255 255 / 0.09);
   --room: #000;
-  --accent: #8b8dff;
-  --bad: #ff8d7a;
+  --accent: #ff8aa0;
+  --bad: #ffb84d;
   color-scheme: dark;
 }
 [data-tone='day'] {
@@ -23,8 +23,8 @@
   --line: rgb(0 0 0 / 0.13);
   --field: rgb(0 0 0 / 0.06);
   --room: #fff;
-  --accent: #2b29e6;
-  --bad: #b3200c;
+  --accent: #cf1f4b;
+  --bad: #8a5200;
   color-scheme: light;
 }
 
