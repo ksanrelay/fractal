@@ -397,13 +397,13 @@ void main() {
   // Reflections: the room at a glancing angle, and two lamps that catch the rim.
   float glance = pow(1.0 - cos(tilt), 3.0);
   vec3 around = textureLod(uBack, vec2(vAt.x + g.x * uBevel * 3.0, uView.y - vAt.y - g.y * uBevel * 3.0) / uView, 4.0).rgb;
-  c += around * glance * 0.55;
+  c += around * glance * 0.3;
   float lamp = dot(g, normalize(vec2(-0.55, -0.84)));
-  float line = smoothstep(uBevel * 0.02 + 2.4, 0.3, -d);
-  float catch_ = pow(max(lamp, 0.0), 2.0) + 0.55 * pow(max(-lamp, 0.0), 3.0) + 0.10;
-  c += uRim * (line * catch_ * 0.75 + glance * catch_ * 0.30);
+  float line = smoothstep(uBevel * 0.02 + 1.6, 0.2, -d);
+  float catch_ = pow(max(lamp, 0.0), 2.0) + 0.55 * pow(max(-lamp, 0.0), 3.0) + 0.06;
+  c += uRim * (line * catch_ * 0.30 + glance * catch_ * 0.10);
   // Light gathers inside the rim on the side away from the lamp.
-  c += min(uRim * uRim, 1.4) * 0.42 * pow(u, 1.6) * max(-lamp, 0.0) * (1.0 - glance);
+  c += min(uRim * uRim, 1.4) * 0.14 * pow(u, 1.6) * max(-lamp, 0.0) * (1.0 - glance);
   c += uLift * (0.02 + 0.06 * height);
   oColor = vec4(c * cover, cover + shadow * (1.0 - cover)) * uShow;
 }
