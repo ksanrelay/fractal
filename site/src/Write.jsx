@@ -18,7 +18,7 @@ start x = 1, y = 1, z = 0
 solve rk4 step 0.004
 run 80 skip 10
 `
-const GEL = find('indigo')
+const GEL = find('rose')
 
 const pack = (text) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(text))).replaceAll('+', '-').replaceAll('/', '_')

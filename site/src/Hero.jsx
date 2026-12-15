@@ -35,7 +35,7 @@ export default function Hero() {
     let current = true
     client.ask('path', { state: { source }, most: 18000, nudge: 0, settle: true }).then((points) => {
       if (!current) return
-      studio.show([{ points, stops: find('indigo').stops }], { jump: true })
+      studio.show([{ points, stops: find('rose').stops }], { jump: true })
       drawn.current = 0
       glass.wake()
       client.stop()

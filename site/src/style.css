@@ -21,8 +21,8 @@
   --line: rgb(255 255 255 / 0.15);
   --field: rgb(255 255 255 / 0.08);
   --ground: #000;
-  --accent: #8b8dff;
-  --bad: #ff8d7a;
+  --accent: #ff8aa0;
+  --bad: #ffb84d;
 }
 [data-tone='day'] {
   --ink: #000;
@@ -30,8 +30,8 @@
   --line: rgb(0 0 0 / 0.14);
   --field: rgb(0 0 0 / 0.055);
   --ground: #fff;
-  --accent: #2b29e6;
-  --bad: #b3200c;
+  --accent: #cf1f4b;
+  --bad: #8a5200;
 }
 * { box-sizing: border-box; margin: 0; }
 body { overflow-x: clip; }
@@ -68,7 +68,7 @@ code, pre { font-family: var(--code); }
   white-space: nowrap;
 }
 .solid { color: var(--ground); background: var(--ink); transition: background 0.2s, color 0.2s; }
-.solid:hover { color: #fff; background: #3c3aff; }
+.solid:hover { color: #fff; background: #d9305a; }
 .solid.small { height: 38px; padding: 0 18px; font-size: 15px; }
 .button:disabled { color: var(--soft); cursor: default; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -132,7 +132,7 @@ section.method header { margin-bottom: 44px; }
 .bars span { text-align: right; font-size: 20px; font-weight: 500; letter-spacing: -0.02em; }
 .bars i { position: relative; height: 6px; border-radius: 3px; background: var(--field); }
 .bars i::before { content: ''; position: absolute; inset: 0 auto 0 var(--from); width: var(--wide); border-radius: 3px; background: #fff; }
-.bars .up::before { background: #6d6eff; }
+.bars .up::before { background: #ff5a7a; }
 
 .steps { position: absolute; left: 0; top: 0; padding: 7px; border-radius: 29px; }
 .steps > div { display: flex; }

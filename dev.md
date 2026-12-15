@@ -65,7 +65,7 @@ interface is liquid glass, drawn in WebGL and never imitated with CSS.
 
 - **Black and white** carry the rooms, the panels and the text. Black is `#000`, white is
   `#fff`.
-- **Indigo** is the one accent: the orbit, the chosen value, chaos in a plot.
+- **Rose**, a soft red close to pink, is the one accent: the orbit, the chosen value, chaos in a plot.
 - **Glass** is a lens. `lab/glass.js` draws the page to a texture, and every panel, button
   and slider then bends that picture with Snell's law, once per colour. There are two
   layers, so a control also bends the panel under it.
@@ -153,7 +153,7 @@ Goal: publish v0.1.0.
 
 ### Stage 8: Glass
 
-Goal: a professional instrument in black, white and indigo. Replaces the grey studio of
+Goal: a professional instrument in black, white and rose. Replaces the grey studio of
 v0.1.0.
 
 - [x] Glass compositor with refraction, frosting, dispersion and rim light

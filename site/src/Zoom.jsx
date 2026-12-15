@@ -12,8 +12,8 @@ const TOUR = [
   { x0: 3.8475, x1: 3.8505, y0: 0.487, y1: 0.513 },
 ]
 
-/** White where the map repeats, indigo where it is chaotic. */
-const RAMP = [[255, 255, 255], [190, 192, 255], [126, 127, 255], [84, 82, 255], [84, 82, 255]]
+/** White where the map repeats, rose where it is chaotic. */
+const RAMP = [[255, 255, 255], [255, 196, 206], [255, 132, 154], [250, 88, 120], [250, 88, 120]]
 function tone(growth) {
   if (!(growth > 0)) return RAMP[0]
   const t = Math.min(0.999, growth / 0.62) * (RAMP.length - 2) + 1
@@ -165,7 +165,7 @@ export default function Zoom() {
         <h2 data-ink>Bifurcations at any depth</h2>
         <p data-ink>
           The logistic map settles on one value, then two, then four, and then on none. White marks periodic behaviour
-          and indigo marks chaos. Each view is computed again when you go closer, so detail never runs out.
+          and pink marks chaos. Each view is computed again when you go closer, so detail never runs out.
         </p>
       </header>
       <canvas

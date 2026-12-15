@@ -7,7 +7,7 @@ import source from '../../systems/lorenz.fractal?raw'
 import { calm, useGlass, useStudio } from './glass.jsx'
 
 const STATE = { source, params: [10, 28, 8 / 3], solver: 'rk4', step: 0.005 }
-const INDIGO = find('indigo').stops
+const ROSE = find('rose').stops
 const SILVER = find('silver').stops
 const PLANE = 27
 const NUDGE = 1e-6
@@ -98,7 +98,7 @@ export default function Method() {
       const orbit = await client.ask('path', { state: STATE, most: 18000, nudge: 0, settle: true })
       if (!current) return
       data.current.orbit = orbit
-      studio.show([{ points: orbit, stops: INDIGO }], { jump: true })
+      studio.show([{ points: orbit, stops: ROSE }], { jump: true })
       const exponents = await client.ask('exponents', { state: STATE, steps: 200000 })
       const cuts = await client.ask('crossings', { state: STATE, plane: { var: 2, value: PLANE }, count: 3000, limit: 3000000 })
       const twins = await client.ask('twins', { state: STATE, count: 9000, nudge: NUDGE, most: 18000 })
@@ -119,8 +119,8 @@ export default function Method() {
     const { orbit, cuts, twins } = data.current
     if (!studio || !orbit) return
     studio.show(pair && twins
-      ? [{ points: twins.a, stops: INDIGO }, { points: twins.b, stops: SILVER }]
-      : [{ points: orbit, stops: INDIGO }, ...(cuts ? [{ points: cuts.slice(0, 2400), stops: SILVER, beads: true, glow: 0.011 }] : [])])
+      ? [{ points: twins.a, stops: ROSE }, { points: twins.b, stops: SILVER }]
+      : [{ points: orbit, stops: ROSE }, ...(cuts ? [{ points: cuts.slice(0, 2400), stops: SILVER, beads: true, glow: 0.011 }] : [])])
     glass.wake()
   }, [studio, pair, found])
 
