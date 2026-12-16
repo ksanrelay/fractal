@@ -173,7 +173,7 @@ v0.1.0.
   errors, the clock of driven systems, angles, closed paths
 - [x] Footer, privacy policy, terms of use and disclaimer
 - [ ] Safari, Firefox and a real phone
-- [ ] Release, once approved
+- [x] Release `v0.2.0`
 
 ## Progress
 
@@ -186,7 +186,7 @@ v0.1.0.
 | 5. Lab | Done |
 | 6. Landing page | Done |
 | 7. Release | Done |
-| 8. Glass | Done, not released |
+| 8. Glass | Released as v0.2.0. Safari, Firefox and a real phone still to be checked |
 
 ## Parked ideas
 
