@@ -49,3 +49,38 @@ Equations understand `+ - * / ^`, brackets, `pi`, `e`, the time `t`, and these f
 | `view x, y, z` | What to draw, as up to three equations. The third points up. |
 | `solve rk4 step 0.01` | The solver and its time step. Flows only. |
 | `run 100 skip 20` | How long to record, after waiting. Time for a flow, iterations for a map. |
+
+## Solvers
+
+| Name | Use it for |
+|---|---|
+| `euler` | Seeing what a poor solver does to an orbit. |
+| `rk4` | Almost everything. |
+| `rk45` | Orbits that are slow in one place and very fast in another. It picks its own steps. |
+| `midpoint` | Systems that keep their energy, such as a pendulum without friction. |
+
+## Measurements
+
+`find` lines tell `fractal run` what to measure. The lab uses them as its first settings.
+
+| Line | Result |
+|---|---|
+| `find exponents` | All Lyapunov exponents, the Kaplan-Yorke dimension, and a verdict. |
+| `find dimension` | Box-counting and correlation dimension. |
+| `find section z = 27` | Every point where `z` rises through 27. |
+| `find section every 2 * pi / omega` | One point per period, for a system driven by a clock. |
+| `find sweep rho from 0 to 200 watch x` | A bifurcation diagram. |
+
+## Results
+
+`fractal run lorenz` makes a folder called `lorenz-run`:
+
+| File | Contents |
+|---|---|
+| `experiment.fractal` | The exact system that ran, including changes made with `--set`. |
+| `trajectory.csv` | Time and every variable, one row per step. |
+| `section.csv` | Section points, if the file asks for them. |
+| `sweep.csv` | Parameter value and settled value, if the file asks for a sweep. |
+| `report.json` | The measurements. |
+
+Running `experiment.fractal` again gives the same numbers.
