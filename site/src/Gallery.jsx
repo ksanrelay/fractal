@@ -3,20 +3,21 @@ import { SYSTEMS } from './systems.js'
 
 export default function Gallery() {
   return (
-    <section className="gallery" id="systems">
+    <section className="gallery" id="systems" data-tone="day">
       <header>
-        <h2>Fifteen systems, ready to turn</h2>
-        <p>
-          Weather, circuits, stars and rabbits. Pick one, and it opens in the lab with every number on a fader.
+        <h2 data-ink>Fifteen systems included</h2>
+        <p data-ink>
+          Ten flows and five maps from physics, engineering and mathematics. Each opens in the lab with its equations,
+          sliders and measurements ready.
         </p>
       </header>
       <ul>
-        {SYSTEMS.map(({ id, name, line, big }) => (
-          <li key={id} className={big ? 'big' : undefined}>
-            <a href={`${LAB}#${id}`}>
-              <img src={`/systems/${id}.webp`} alt="" width="960" height="720" loading="lazy" />
-              <strong>{name}</strong>
-              <span>{line}</span>
+        {SYSTEMS.map(({ id, name, line }) => (
+          <li key={id}>
+            <a href={`${LAB}#${id}?room=white`}>
+              <img src={`/systems/${id}.webp`} alt="" width="720" height="540" loading="lazy" data-ink data-lens />
+              <strong data-ink>{name}</strong>
+              <span data-ink>{line}</span>
             </a>
           </li>
         ))}
