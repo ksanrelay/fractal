@@ -16,9 +16,9 @@ export class Studio {
   /**
    * @param {HTMLCanvasElement | WebGL2RenderingContext} where A canvas of its own, or a
    *   context it shares with the glass.
-   * @param {{ ring?: boolean, day?: boolean }} options
+   * @param {{ ring?: boolean, mirror?: boolean, day?: boolean }} options
    */
-  constructor(where, { ring = true, day = false } = {}) {
+  constructor(where, { ring = true, mirror = true, day = false } = {}) {
     const own = where instanceof HTMLCanvasElement
     const gl = own
       ? where.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true })
@@ -26,6 +26,7 @@ export class Studio {
     if (!gl) throw new Error('This browser does not support WebGL 2.')
     this.gl = gl
     this.ring = ring ? 1 : 0
+    this.mirror = mirror
     this.day = day ? 1 : 0
     this.finish = 0
     this.angle = 0.6
@@ -150,7 +151,7 @@ export class Studio {
     const up = cross(forward, right)
 
     // First the reflection, then the floor over it, then the orbit itself.
-    this.#orbits(camera, eye, lamp, right, up, FLOOR)
+    if (this.mirror) this.#orbits(camera, eye, lamp, right, up, FLOOR)
     gl.clear(gl.DEPTH_BUFFER_BIT)
     this.#floor(camera, lamp)
     this.#orbits(camera, eye, lamp, right, up, 0)

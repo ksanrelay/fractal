@@ -20,7 +20,7 @@ import { attribute, buffer, program, smooth, texture } from './studio.js'
 const KINDS = {
   panel: { layer: 1, bevel: 26, depth: 30, blur: 4.2, tint: 0.6, rim: 0.7 },
   bar: { layer: 1, bevel: 20, depth: 26, blur: 2.2, tint: 0.24, rim: 0.85 },
-  nav: { layer: 2, bevel: 22, depth: 30, blur: 1.6, tint: 0.3, rim: 0.9 },
+  nav: { layer: 3, bevel: 22, depth: 30, blur: 3.4, tint: 0.5, rim: 0.9 },
   button: { layer: 2, bevel: 15, depth: 18, blur: 1.4, tint: 0.1, rim: 0.9 },
   drop: { layer: 2, bevel: 13, depth: 14, blur: 0, tint: 0.12, rim: 1 },
   lens: { layer: 2, bevel: 34, depth: 34, blur: 0, tint: 0, rim: 1, zoom: 2.4 },
@@ -110,7 +110,7 @@ export class Glass {
 
   /** Whether something is still in motion and needs another frame. */
   get busy() {
-    for (const p of this.parts.values()) if (p.busy) return true
+    for (const p of this.parts.values()) if (p.busy || (p.liquid && p.seen && p.el.dataset.liquid === 'fade' && !this.calm.matches)) return true
     return false
   }
 
@@ -177,6 +177,8 @@ export class Glass {
       if (p.kind?.layer === 2) this.#glass(p, this.over)
       if (p.slide || p.drop) this.#glass(p, this.over)
     }
+    // A bar that stays in place while the page moves under it.
+    for (const p of parts) if (p.kind?.layer === 3) this.#glass(p, this.over)
     gl.disable(gl.BLEND)
   }
 
