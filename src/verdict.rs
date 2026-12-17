@@ -1,5 +1,6 @@
 //! Says in one word what a system is doing.
 
+use crate::lyapunov::Spectrum;
 use crate::model::{Kind, Model};
 use crate::orbit::{steps, Orbit};
 
@@ -8,6 +9,8 @@ pub enum Verdict {
     Chaotic,
     /// Repeats. For a map, the number is the length of the cycle.
     Periodic(usize),
+    /// Repeats, but only as long as nothing disturbs it.
+    Unstable,
     /// Never repeats, but nearby points stay together.
     Quasiperiodic,
     Rest,
@@ -20,6 +23,7 @@ impl Verdict {
             Verdict::Chaotic => "Chaotic".into(),
             Verdict::Periodic(n) if n > 1 => format!("Repeats every {n}"),
             Verdict::Periodic(_) => "Periodic".into(),
+            Verdict::Unstable => "Periodic, unstable".into(),
             Verdict::Quasiperiodic => "Quasiperiodic".into(),
             Verdict::Rest => "Comes to rest".into(),
             Verdict::Escapes => "Escapes".into(),
@@ -27,9 +31,10 @@ impl Verdict {
     }
 }
 
-/// Judges by the exponents, which are sorted from largest to smallest.
-pub fn verdict(model: &Model, exponents: Option<&[f64]>) -> Verdict {
-    let Some(exponents) = exponents else { return Verdict::Escapes };
+/// Judges by the exponents.
+pub fn verdict(model: &Model, spectrum: Option<&Spectrum>) -> Verdict {
+    let Some(spectrum) = spectrum else { return Verdict::Escapes };
+    let (exponents, noise) = (spectrum.exponents(), spectrum.noise());
     let mut orbit = Orbit::new(model);
     orbit.settle();
     if orbit.escaped() {
@@ -40,23 +45,22 @@ pub fn verdict(model: &Model, exponents: Option<&[f64]>) -> Verdict {
         return match cycle(&mut orbit) {
             Some(1) => Verdict::Rest,
             Some(n) => Verdict::Periodic(n),
-            None if top > 1e-3 => Verdict::Chaotic,
+            None if top > noise => Verdict::Chaotic,
             None => Verdict::Quasiperiodic,
         };
     }
-    // A finite run never gives an exact zero, so allow for the typical drift.
-    let noise = 0.012 * exponents.iter().fold(1.0, |m: f64, e| m.max(e.abs())).sqrt();
     if top > noise {
-        return Verdict::Chaotic;
+        return if spectrum.closed() { Verdict::Unstable } else { Verdict::Chaotic };
     }
     if still(&mut orbit) {
         return Verdict::Rest;
     }
-    // Without a clock, one exponent is always zero: the one along the orbit itself.
+    // One exponent is always zero: the one along the orbit, or along the clock that drives it.
     let zeros = exponents.iter().filter(|e| e.abs() <= noise).count();
-    match (model.driven(), zeros) {
-        (true, 0) | (false, 0..=1) => Verdict::Periodic(1),
-        _ => Verdict::Quasiperiodic,
+    if zeros <= 1 {
+        Verdict::Periodic(1)
+    } else {
+        Verdict::Quasiperiodic
     }
 }
 

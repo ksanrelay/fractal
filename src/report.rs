@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use crate::model::{Find, Kind, Model, Plane};
-use crate::orbit::{steps, trace};
+use crate::orbit::trace;
 use crate::sweep::{column, with};
 use crate::{dimension, lyapunov, section, verdict};
 
@@ -14,13 +14,8 @@ pub struct Report {
     pub files: Vec<(&'static str, String)>,
 }
 
-/// How many steps to spend on exponents.
-pub fn exponent_steps(model: &Model) -> usize {
-    match model.kind {
-        Kind::Map => 200_000,
-        Kind::Flow => (steps(model, model.run) * 4).clamp(100_000, 400_000),
-    }
-}
+/// How many steps to spend on exponents. The lab ends at the same number.
+pub const EXPONENT_STEPS: usize = 2_000_000;
 
 pub fn run(model: &Model) -> Report {
     let mut lines = Vec::new();
@@ -34,26 +29,34 @@ pub fn run(model: &Model) -> Report {
     for find in &model.finds {
         match find {
             Find::Exponents => {
-                let found = lyapunov::spectrum(model, exponent_steps(model));
-                let word = verdict::verdict(model, found.as_deref()).text();
+                let found = lyapunov::spectrum(model, EXPONENT_STEPS);
+                let word = verdict::verdict(model, found.as_ref()).text();
                 lines.push(format!("Behaviour          {word}"));
                 facts.push(("behaviour", quote(&word)));
-                if let Some(all) = found {
-                    let text: Vec<String> = all.iter().map(|l| format!("{l:.4}")).collect();
-                    lines.push(format!("Lyapunov exponents {}", text.join("  ")));
+                if let Some(found) = found {
+                    let (all, errors): (Vec<f64>, Vec<f64>) =
+                        found.measured().into_iter().unzip();
+                    let row = |name: &str, all: &[f64]| {
+                        let cells: String = all
+                            .iter()
+                            .map(|l| format!("{:>10.4}", (l * 1e4).round() / 1e4 + 0.0))
+                            .collect();
+                        format!("{name:<18}{cells}")
+                    };
+                    lines.push(row("Lyapunov exponents", &all));
+                    lines.push(row("Standard errors", &errors));
                     facts.push(("exponents", numbers(&all)));
-                    let size = lyapunov::kaplan_yorke(&all);
-                    lines.push(format!("Kaplan-Yorke size  {size:.3}"));
-                    facts.push(("kaplan_yorke", number(size)));
+                    facts.push(("exponent_errors", numbers(&errors)));
+                    if let Some(size) = found.size() {
+                        lines.push(format!("Kaplan-Yorke dim.  {size:.3}"));
+                        facts.push(("kaplan_yorke", number(size)));
+                    }
                 }
             }
             Find::Dimension => {
-                let boxes = dimension::box_counting(&dimension::sample(model, 400_000, 1));
-                let (spacing, apart) = pairs(model);
-                let close =
-                    dimension::correlation(&dimension::sample(model, 6000, spacing), apart);
-                lines.push(format!("Box dimension      {:.3}", boxes.dimension));
-                lines.push(format!("Correlation dim.   {:.3}", close.dimension));
+                let (boxes, close) = dimension::dimensions(model);
+                lines.push(format!("Box dimension      {:.2}", boxes.dimension));
+                lines.push(format!("Correlation dim.   {:.2}", close.dimension));
                 facts.push(("box_dimension", number(boxes.dimension)));
                 facts.push(("correlation_dimension", number(close.dimension)));
             }
@@ -84,15 +87,6 @@ pub fn run(model: &Model) -> Report {
     let body: Vec<String> = facts.iter().map(|(k, v)| format!("  \"{k}\": {v}")).collect();
     files.push(("report.json", format!("{{\n{}\n}}\n", body.join(",\n"))));
     Report { lines, files }
-}
-
-/// Sample spacing and time gap for the correlation dimension. A flow needs both, because
-/// neighbours in time are always close and would look like a one-dimensional line.
-pub fn pairs(model: &Model) -> (usize, usize) {
-    match model.kind {
-        Kind::Map => (1, 1),
-        Kind::Flow => (((0.2 / model.step) as usize).max(1), 20),
-    }
 }
 
 fn csv<'a>(model: &Model, first: &str, rows: impl Iterator<Item = &'a Vec<f64>>) -> String {

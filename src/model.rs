@@ -48,6 +48,8 @@ pub struct Model {
     pub vars: Vec<String>,
     pub params: Vec<Param>,
     pub start: Vec<f64>,
+    /// Variables that are angles, where a full turn leads back to the same place.
+    pub angles: Vec<bool>,
     pub method: Method,
     /// Time between two recorded points. Always 1 for a map.
     pub step: f64,
@@ -170,7 +172,7 @@ fn rule<'a>(line: &Piece<'a>) -> Option<(Kind, Piece<'a>, Piece<'a>)> {
     Some((Kind::Flow, Piece { text: bare.trim_end(), ..name }, body))
 }
 
-const WORDS: &str = "name, about, param, let, start, view, solve, run or find";
+const WORDS: &str = "name, about, param, let, start, angle, view, solve, run or find";
 
 impl Model {
     pub fn parse(source: &str) -> Result<Model, ModelError> {
@@ -182,6 +184,7 @@ impl Model {
             vars: Vec::new(),
             params: Vec::new(),
             start: Vec::new(),
+            angles: Vec::new(),
             method: Method::Rk4,
             step: 0.01,
             run: 100.0,
@@ -196,7 +199,7 @@ impl Model {
         };
         let (mut rules, mut lets, mut view, mut start, mut finds) =
             (Vec::new(), Vec::new(), None, None, Vec::new());
-        let (mut stepped, mut ran) = (false, false);
+        let (mut stepped, mut ran, mut angles) = (false, false, None);
 
         // First pass: learn every name, so that lines may come in any order.
         for (number, text) in lines.iter().enumerate() {
@@ -223,6 +226,7 @@ impl Model {
                     model.start_line = Some(number);
                     start = Some(rest);
                 }
+                "angle" => angles = Some(rest),
                 "view" => view = Some(rest),
                 "solve" => {
                     model.solve_line = Some(number);
@@ -336,6 +340,13 @@ impl Model {
                     Some(i) => model.start[i] = value.number()?,
                     None => return name.fail(format!("no equation for `{}`", name.text)),
                 }
+            }
+        }
+        model.angles = vec![false; model.vars.len()];
+        for name in angles.iter().flat_map(Piece::list) {
+            match model.vars.iter().position(|v| v == name.text) {
+                Some(i) => model.angles[i] = true,
+                None => return name.fail(format!("no equation for `{}`", name.text)),
             }
         }
         for find in finds {
@@ -452,6 +463,25 @@ impl Model {
         expr.eval(&slots)
     }
 
+    /// The way from `b` to `a` in one variable. For an angle this is the short way round.
+    pub fn gap(&self, var: usize, a: f64, b: f64) -> f64 {
+        if self.angles[var] {
+            wrap(a - b)
+        } else {
+            a - b
+        }
+    }
+
+    /// The period of the clock that drives the system, if the file names one with
+    /// `find section every`.
+    pub fn beat(&self) -> Option<f64> {
+        let period = self.finds.iter().find_map(|f| match f {
+            Find::Section(Plane::Every(period)) => Some(self.constant(period)),
+            _ => None,
+        })?;
+        (self.driven() && period.is_finite() && period > 0.0).then_some(period)
+    }
+
     /// Whether the equations mention time, as a driven oscillator does.
     pub fn driven(&self) -> bool {
         let clock = self.dim() + self.params.len() + self.lets.len();
@@ -481,6 +511,12 @@ impl Model {
         }
         lines.join("\n") + "\n"
     }
+}
+
+/// The same angle, between minus and plus half a turn.
+pub fn wrap(angle: f64) -> f64 {
+    use std::f64::consts::PI;
+    (angle + PI).rem_euclid(2.0 * PI) - PI
 }
 
 /// `rho = 28 from 0 to 60`. Without a range, one is guessed around the value.

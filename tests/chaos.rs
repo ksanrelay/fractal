@@ -1,9 +1,8 @@
 //! Checks the measurements against published values.
 
-use fractal::dimension::{box_counting, correlation, sample};
+use fractal::dimension::dimensions;
 use fractal::lyapunov::{kaplan_yorke, largest, spectrum};
-use fractal::model::{Find, Model};
-use fractal::report::pairs;
+use fractal::model::{Find, Model, Plane};
 use fractal::section::section;
 use fractal::sweep::{column, with};
 use fractal::systems;
@@ -19,25 +18,30 @@ fn near(found: f64, expected: f64, margin: f64) {
 
 #[test]
 fn lorenz_exponents() {
-    let found = spectrum(&system("lorenz"), 400_000).unwrap();
-    near(found[0], 0.9056, 0.02);
-    near(found[1], 0.0, 0.01);
+    let spectrum = spectrum(&system("lorenz"), 1_000_000).unwrap();
+    let found = spectrum.exponents();
+    near(found[0], 0.9056, 0.004);
+    near(found[1], 0.0, 0.001);
+    // The stated error must be about as large as the real one.
+    let error = spectrum.measured()[0].1;
+    assert!(error > 2e-4 && error < 4e-3, "error {error}");
     // Volumes shrink at a constant rate, so the sum is known exactly.
     near(found.iter().sum(), -(10.0 + 1.0 + 8.0 / 3.0), 1e-3);
-    near(kaplan_yorke(&found), 2.062, 0.005);
+    near(kaplan_yorke(&found), 2.062, 0.002);
+    near(spectrum.size().unwrap(), 2.062, 0.002);
 }
 
 #[test]
 fn rossler_exponents() {
-    let found = spectrum(&system("rossler"), 400_000).unwrap();
-    near(found[0], 0.0714, 0.008);
-    near(found[1], 0.0, 0.004);
+    let found = spectrum(&system("rossler"), 1_000_000).unwrap().exponents();
+    near(found[0], 0.0714, 0.004);
+    near(found[1], 0.0, 0.001);
 }
 
 #[test]
 fn map_exponents() {
-    let found = spectrum(&system("henon"), 200_000).unwrap();
-    near(found[0], 0.419, 0.005);
+    let found = spectrum(&system("henon"), 500_000).unwrap().exponents();
+    near(found[0], 0.4192, 0.002);
     near(found[0] + found[1], 0.3f64.ln(), 1e-6);
     // At r = 4 the logistic map doubles distances: its exponent is ln 2.
     near(largest(&with(&system("logistic"), 0, 4.0), 200_000).unwrap(), 2f64.ln(), 0.005);
@@ -56,16 +60,13 @@ fn the_logistic_map_doubles_its_period() {
     ] {
         let model = with(&model, 0, r);
         let found = spectrum(&model, 100_000);
-        assert_eq!(verdict(&model, found.as_deref()), expected, "r = {r}");
+        assert_eq!(verdict(&model, found.as_ref()), expected, "r = {r}");
     }
 }
 
 #[test]
 fn flows_get_the_right_verdict() {
-    let judge = |model: &Model| {
-        let steps = fractal::report::exponent_steps(model);
-        verdict(model, spectrum(model, steps).as_deref())
-    };
+    let judge = |model: &Model| verdict(model, spectrum(model, 300_000).as_ref());
     let lorenz = system("lorenz");
     assert_eq!(judge(&lorenz), Verdict::Chaotic);
     assert_eq!(judge(&with(&lorenz, 1, 10.0)), Verdict::Rest);
@@ -125,13 +126,65 @@ fn a_periodic_driven_system_gives_one_section_point() {
 
 #[test]
 fn dimensions_of_known_shapes() {
-    let henon = system("henon");
-    near(box_counting(&sample(&henon, 400_000, 1)).dimension, 1.26, 0.05);
-    near(correlation(&sample(&henon, 6000, 1), 1).dimension, 1.21, 0.05);
-    let lorenz = system("lorenz");
-    let (spacing, apart) = pairs(&lorenz);
-    near(correlation(&sample(&lorenz, 6000, spacing), apart).dimension, 2.05, 0.08);
+    let near_both = |model: &Model, boxes: f64, pairs: f64, margin: f64| {
+        let found = dimensions(model);
+        near(found.0.dimension, boxes, margin);
+        near(found.1.dimension, pairs, margin);
+    };
+    near_both(&system("henon"), 1.26, 1.22, 0.04);
+    near(dimensions(&system("lorenz")).1.dimension, 2.05, 0.05);
     // A plain loop is a line, whatever space it sits in.
     let circle = Model::parse("x' = y\ny' = -x\nstart x = 1, y = 0").unwrap();
-    near(box_counting(&sample(&circle, 100_000, 1)).dimension, 1.0, 0.08);
+    near_both(&circle, 1.0, 1.0, 0.03);
+}
+
+#[test]
+fn the_clock_counts_as_a_dimension() {
+    let duffing = system("duffing");
+    let found = spectrum(&duffing, 1_000_000).unwrap();
+    let all = found.exponents();
+    assert_eq!((all.len(), all[1]), (3, 0.0));
+    // Friction alone shrinks areas, so the sum is known exactly.
+    near(all.iter().sum(), -0.3, 1e-4);
+    let size = found.size().unwrap();
+    near(size, 2.26, 0.03);
+    // Three ways to measure one attractor must agree.
+    let (boxes, pairs) = dimensions(&duffing);
+    near(boxes.dimension, size, 0.1);
+    near(pairs.dimension, size, 0.25);
+}
+
+#[test]
+fn a_loop_has_dimension_one() {
+    let found = spectrum(&with(&system("rossler"), 2, 2.5), 300_000).unwrap();
+    near(found.size().unwrap(), 1.0, 1e-9);
+}
+
+#[test]
+fn without_shrinking_there_is_no_attractor() {
+    for id in ["henon-heiles", "double-pendulum", "standard"] {
+        let found = spectrum(&system(id), 100_000).unwrap();
+        near(found.exponents().iter().sum(), 0.0, 1e-3);
+        assert_eq!(found.size(), None, "{id}");
+    }
+}
+
+#[test]
+fn the_three_body_path_closes_but_is_not_stable() {
+    let model = system("three-body");
+    let found = spectrum(&model, 50_000).unwrap();
+    assert!(found.closed());
+    assert_eq!(verdict(&model, Some(&found)), Verdict::Unstable);
+}
+
+#[test]
+fn a_pendulum_that_turns_over_still_crosses_the_section() {
+    let model = system("double-pendulum");
+    let plane = Plane::Rising { var: 0, value: 0.0 };
+    let points = section(&model, &plane, 500, 1_000_000);
+    assert_eq!(points.len(), 500);
+    for p in points {
+        near(p[0], 0.0, 1e-8);
+        assert!(p[1].abs() <= std::f64::consts::PI);
+    }
 }

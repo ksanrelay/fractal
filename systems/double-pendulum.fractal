@@ -14,6 +14,7 @@ b' = w
 p' = -pull - (1 + m) * g * sin(a)
 q' = pull - m * g * sin(b)
 
+angle a, b
 start a = 2, b = 2.4, p = 0, q = 0
 view sin(a) + sin(b), 0.12 * w, -cos(a) - cos(b)
 solve midpoint step 0.004

@@ -40,10 +40,11 @@ fractal run my-system.fractal       # run your own
 $ fractal run henon
 Hénon map
 Behaviour          Chaotic
-Lyapunov exponents 0.4192  -1.6231
-Kaplan-Yorke size  1.258
-Box dimension      1.250
-Correlation dim.   1.198
+Lyapunov exponents    0.4190   -1.6230
+Standard errors       0.0002    0.0002
+Kaplan-Yorke dim.  1.258
+Box dimension      1.24
+Correlation dim.   1.20
 Sweep              a from 0.9 to 1.42
 Saved 4 files in henon-run
 ```
@@ -51,9 +52,9 @@ Saved 4 files in henon-run
 ## In the lab
 
 - **Fifteen systems**, from Lorenz and the double pendulum to the Hénon and Ikeda maps.
-- **Sweep** one parameter and watch loops double into chaos. Click to go there, drag to zoom.
+- **Bifurcation** sweeps one parameter and shows loops doubling into chaos. Click to go there, drag to zoom.
 - **Section** cuts through an orbit and shows the pattern inside.
-- **Twins** starts two orbits one millionth apart and tracks how they separate.
+- **Divergence** starts two orbits one millionth apart and tracks how they separate.
 - **Dimension** counts boxes and close pairs to measure how rough an attractor is.
 - **Equations** lets you edit the system while it turns.
 - **Save** a picture, the orbit as CSV, the experiment, or a link to exactly what you see.

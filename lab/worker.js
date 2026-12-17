@@ -15,9 +15,9 @@ const jobs = {
     a: e.path(most, 0, false),
     b: e.path(most, nudge, false),
   }),
-  exponents: (e, { steps }) => e.exponents(steps),
+  exponents: (e, { steps, fresh }) => e.exponents(steps, fresh),
   crossings: (e, { plane, count, limit }) => e.crossings(plane, count, limit),
-  dimensions: (e, { count, close }) => e.dimensions(count, close),
+  dimensions: (e) => e.dimensions(),
   rows: (e) => e.rows(),
   column: (e, { param, value, watch, count }) => e.sweep(param, value, watch, count),
 }

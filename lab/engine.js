@@ -63,8 +63,9 @@ export class Engine {
     return this.#data(this.wasm.twins(count, nudge))
   }
 
-  exponents(steps) {
-    this.wasm.exponents(steps)
+  /** Goes on from the last call, unless `fresh`. */
+  exponents(steps, fresh = true) {
+    this.wasm.exponents(steps, fresh)
     return JSON.parse(this.#text())
   }
 
@@ -83,8 +84,8 @@ export class Engine {
     )
   }
 
-  dimensions(count, close) {
-    this.wasm.dimensions(count, close)
+  dimensions() {
+    this.wasm.dimensions()
     return JSON.parse(this.#text())
   }
 

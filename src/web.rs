@@ -6,10 +6,10 @@
 
 use std::cell::RefCell;
 
-use crate::lyapunov::{kaplan_yorke, largest, Spectrum};
+use crate::lyapunov::{largest, Spectrum};
 use crate::model::{Find, Model, Plane};
 use crate::orbit::{steps, trace, Orbit};
-use crate::report::{describe, number, numbers, pairs, quote};
+use crate::report::{describe, number, numbers, quote};
 use crate::solver::Method;
 use crate::sweep::{column, with};
 use crate::{dimension, section, systems, verdict};
@@ -18,6 +18,7 @@ thread_local! {
     static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static TEXT: RefCell<String> = const { RefCell::new(String::new()) };
     static DATA: RefCell<Vec<f64>> = const { RefCell::new(Vec::new()) };
+    static SPECTRUM: RefCell<Option<Spectrum>> = const { RefCell::new(None) };
     static MODEL: RefCell<Option<Model>> = const { RefCell::new(None) };
 }
 
@@ -151,7 +152,7 @@ pub extern "C" fn twins(count: usize, nudge: f64) -> usize {
         let (mut a, mut b) = (Orbit::new(m), Orbit::from(m, x));
         let mut gaps = Vec::with_capacity(count);
         while gaps.len() < count && !a.escaped() && !b.escaped() {
-            let gap: f64 = a.x.iter().zip(&b.x).map(|(a, b)| (a - b).powi(2)).sum();
+            let gap: f64 = (0..m.dim()).map(|i| m.gap(i, a.x[i], b.x[i]).powi(2)).sum();
             gaps.push(gap.sqrt());
             a.advance();
             b.advance();
@@ -160,20 +161,24 @@ pub extern "C" fn twins(count: usize, nudge: f64) -> usize {
     }))
 }
 
-/// Exponents, the dimension they imply and a verdict, as text.
+/// Exponents, the dimension they imply and a verdict, as text. Unless `fresh`, this goes on
+/// from where the last call stopped, so the numbers get better with every call.
 #[no_mangle]
-pub extern "C" fn exponents(most: usize) {
+pub extern "C" fn exponents(steps: usize, fresh: bool) {
     say(with_model(|m| {
-        let mut spectrum = Spectrum::new(m, m.dim());
-        let all = spectrum.advance(most).then(|| spectrum.exponents());
-        let word = verdict::verdict(m, all.as_deref());
-        let all = all.unwrap_or_default();
+        let kept = if fresh { None } else { SPECTRUM.take() };
+        let found =
+            kept.or_else(|| Spectrum::whole(m)).and_then(|mut s| s.advance(steps).then_some(s));
+        let word = verdict::verdict(m, found.as_ref());
+        let all = found.as_ref().map(Spectrum::exponents).unwrap_or_default();
+        let size = found.as_ref().and_then(Spectrum::size);
+        SPECTRUM.set(found);
         format!(
             "{{\"verdict\":{},\"chaotic\":{},\"exponents\":{},\"size\":{}}}",
             quote(&word.text()),
             word == verdict::Verdict::Chaotic,
             numbers(&all),
-            number(if all.is_empty() { f64::NAN } else { kaplan_yorke(&all) })
+            number(size.unwrap_or(f64::NAN))
         )
     }));
 }
@@ -214,11 +219,9 @@ pub extern "C" fn crossings_at(var: usize, value: f64, count: usize, limit: usiz
 
 /// Box-counting and correlation fits, as text.
 #[no_mangle]
-pub extern "C" fn dimensions(count: usize, close: usize) {
+pub extern "C" fn dimensions() {
     say(with_model(|m| {
-        let boxes = dimension::box_counting(&dimension::sample(m, count, 1));
-        let (spacing, apart) = pairs(m);
-        let near = dimension::correlation(&dimension::sample(m, close, spacing), apart);
+        let (boxes, near) = dimension::dimensions(m);
         format!("{{\"boxes\":{},\"pairs\":{}}}", fit(&boxes), fit(&near))
     }));
 }
