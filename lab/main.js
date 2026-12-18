@@ -237,17 +237,27 @@ function explain({ verdict, chaotic, exponents: all }) {
     const time = Math.LN10 / all[0]
     return `A small difference grows tenfold every ${time < 10 ? time.toFixed(1) : Math.round(time)} ${unit}.`
   }
+  if (verdict === 'Periodic, unstable') return `The path closes, but a small push off it grows tenfold every ${(Math.LN10 / all[0]).toFixed(1)} ${unit}.`
   if (verdict === 'Comes to rest') return 'Every nearby start ends at the same point.'
   if (verdict === 'Quasiperiodic') return 'It never repeats, yet nearby starts stay close.'
   return 'Nearby starts settle into the same rhythm.'
 }
 
+/** Steps after which the numbers are shown. The last one is where `fractal run` stops too. */
+const STAGES = [15000, 100000, 500000, 2000000]
+
+let trial = 0
 const judge = later(60, async () => {
-  // A quick estimate first, then a careful one.
-  for (const most of [15000, now.about.map ? 200000 : clamp(steps() * 4, 100000, 300000)]) {
-    const asked = JSON.stringify(state())
-    const found = await measure.latest('exponents', { state: state(), steps: most })
-    if (!found || asked !== JSON.stringify(state())) return
+  const mine = ++trial
+  // Short pieces, so that a section or a new value never waits long.
+  for (let done = 0; done < STAGES.at(-1); ) {
+    const goal = STAGES.find((s) => s > done)
+    const steps = Math.min(goal - done, 100000)
+    const found = await measure.ask('exponents', { state: state(), steps, fresh: done === 0 })
+    if (mine !== trial) return
+    done += steps
+    if (found.verdict === 'Escapes') done = STAGES.at(-1)
+    else if (done < goal) continue
     exponents = found
     resize($('readout'), () => {
       cross($('verdict'), () => ($('verdict').textContent = found.verdict))
@@ -293,10 +303,15 @@ function bars(all) {
 function facts() {
   const { about } = now
   const points = now.shown[0]?.points.length / 3
-  const sum = exponents?.exponents.reduce((a, b) => a + b, 0)
+  const all = exponents?.exponents
+  const sum = all?.reduce((a, b) => a + b, 0)
+  const space = ['Length', 'Area'][about.vars.length - 1] ?? 'Volume'
   const rows = [
-    ['Kaplan-Yorke dimension', exponents?.size || null, (v) => v.toFixed(3)],
-    [about.map ? 'Area growth per step' : 'Volume growth rate', exponents?.exponents.length ? sum : null, (v) => (Math.abs(v) < 5e-4 ? '0' : v.toFixed(3).replace('-', '−'))],
+    // Where volumes do not shrink there is no attractor, and so no dimension to give.
+    ...(exponents && exponents.size === null ? [] : [['Kaplan-Yorke dimension', exponents?.size ?? null, (v) => v.toFixed(3)]]),
+    about.map
+      ? [`${space} factor per step`, all?.length ? Math.exp(sum) : null, (v) => v.toFixed(3)]
+      : [`${space} growth rate`, all?.length ? sum : null, (v) => (Math.abs(v) < 5e-4 ? '0' : v.toFixed(3).replace('-', '−'))],
     ...(about.map ? [] : [['Time step', now.step, String]]),
     [about.map ? 'Iterations' : 'Points on the orbit', points || null, (v) => Math.round(v).toLocaleString('en')],
   ]
@@ -441,7 +456,7 @@ async function runSection() {
 }
 
 async function runDimension() {
-  const found = await measure.latest('dimensions', { state: state(), count: 250000, close: 5000 })
+  const found = await measure.latest('dimensions', { state: state() })
   if (!found) return
   sizes = found
   if (now.tab !== 'dimension') return
@@ -481,7 +496,7 @@ function writeCaption() {
     line.textContent = 'Two orbits that begin one millionth apart, and the distance between them.'
   } else {
     line.textContent = sizes
-      ? `Box counting gives ${sizes.boxes.dimension.toFixed(2)}, and counting close pairs (in colour) gives ${sizes.pairs.dimension.toFixed(2)}.`
+      ? `Box counting gives about ${sizes.boxes.dimension.toFixed(1)}, and counting close pairs (in colour) about ${sizes.pairs.dimension.toFixed(1)}. Both are estimates.`
       : 'Counting boxes and close pairs.'
   }
 }
