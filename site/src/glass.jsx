@@ -30,6 +30,19 @@ export function GlassPage({ children }) {
         if (y < innerHeight && y + h > 0) made.fill({ x, y, w, h }, [1, 1, 1])
       }
     })
+
+    // A frame is drawn only when something changes. Otherwise the page rests.
+    let fresh = 30
+    made.wake = (frames = 30) => {
+      fresh = Math.max(fresh, frames)
+    }
+    const wake = () => made.wake()
+    const events = ['scroll', 'resize', 'pointermove', 'pointerdown', 'keydown', 'focusin']
+    for (const e of events) addEventListener(e, wake, { passive: true })
+    // Pictures finish loading at any time, and `load` does not bubble.
+    document.addEventListener('load', wake, true)
+    const watch = new MutationObserver(wake)
+    watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true })
     setGlass(made)
 
     // A long glide: each frame covers a small part of the way that is left. The wheel does not
@@ -62,10 +75,16 @@ export function GlassPage({ children }) {
         lenis.scrollTo(lenis.targetScroll + part, { programmatic: false, lerp: 0.034 })
       }
       lenis?.raf(time)
-      made.frame(dt)
+      if (fresh-- > 0 || made.moving || made.busy) {
+        made.moving = false
+        made.frame(dt)
+      }
     })
     return () => {
       cancelAnimationFrame(frame)
+      watch.disconnect()
+      for (const e of events) removeEventListener(e, wake)
+      document.removeEventListener('load', wake, true)
       lenis?.destroy()
       made.ink.stop()
       made.stop()
@@ -82,7 +101,8 @@ export function GlassPage({ children }) {
 }
 
 /**
- * Puts a studio behind an element. `tick(studio, dt, box)` runs before each frame that shows it.
+ * Puts a studio behind an element. `tick(studio, dt, box)` runs before each frame that shows it,
+ * and returns false once nothing moves any more.
  * Returns the studio, or null until it is ready.
  */
 export function useStudio(place, options, tick) {
@@ -98,7 +118,7 @@ export function useStudio(place, options, tick) {
     const scene = (target, ratio, dt) => {
       const r = place.current?.getBoundingClientRect()
       if (!r || r.bottom <= 0 || r.top >= innerHeight) return
-      step.current(made, dt, r)
+      if (step.current(made, dt, r) !== false) glass.moving = true
       made.render({
         x: Math.round(r.left * ratio),
         y: Math.round(glass.canvas.height - r.bottom * ratio),

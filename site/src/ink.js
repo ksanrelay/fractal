@@ -35,6 +35,7 @@ export class Ink {
   /** Redraws one element, or all of them, on the next frame. */
   refresh(el) {
     for (const [k, mark] of this.#marks) if (!el || k === el) mark.key = ''
+    this.glass.wake?.()
   }
 
   stop() {

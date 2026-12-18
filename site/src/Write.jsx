@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Client } from '@lab/client.js'
 import { find } from '@lab/gels.js'
-import { calm, useStudio } from './glass.jsx'
+import { calm, useGlass, useStudio } from './glass.jsx'
 import { GUIDE, LAB } from './links.js'
 
 const FIRST = `name My system
@@ -25,6 +25,7 @@ const pack = (text) =>
 
 export default function Write() {
   const room = useRef(null)
+  const glass = useGlass()
   const [text, setText] = useState(FIRST)
   const [state, setState] = useState({ good: true, text: 'Edit a number to see the orbit change.' })
   const [client, setClient] = useState(null)
@@ -36,6 +37,7 @@ export default function Write() {
     const wide = box.width > 900
     s.shift = wide ? [0.38, 0] : [0, 0.52]
     s.distance = wide ? 7.2 : 13
+    return !calm()
   })
 
   useEffect(() => {
@@ -61,6 +63,7 @@ export default function Write() {
         return
       }
       studio.show([{ points, stops: GEL.stops, beads: about.map }])
+      glass.wake()
       setState({ good: true, text: `Valid. ${about.vars.length} variables, ${about.params.length} parameters.` })
     }, 220)
     return () => {
