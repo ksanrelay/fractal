@@ -3,9 +3,9 @@ import { LAB, RELEASES } from './links.js'
 
 const COMMAND = 'cargo install --git https://github.com/ksanrelay/fractal'
 const USES = [
-  ['fractal', 'Opens the lab in your browser. It works without a connection.'],
-  ['fractal run lorenz --set rho=24', 'Runs a system without the lab and saves every number as CSV and JSON.'],
-  ['fractal run my-system.fractal', 'Does the same for a file you wrote, so anyone can repeat your result.'],
+  ['fractal', 'Opens the lab.'],
+  ['fractal run lorenz --set rho=24', 'Runs a system and saves the results as CSV and JSON.'],
+  ['fractal run my-system.fractal', 'Runs a file you wrote. The same file always gives the same result.'],
 ]
 
 export default function Install() {
@@ -20,25 +20,16 @@ export default function Install() {
     }
   }
   return (
-    <section className="install" id="install">
-      <header>
-        <h2>Keep it on your machine</h2>
-        <p>
-          One small program for macOS, Linux and Windows. There is no account and nothing is sent anywhere.
-        </p>
-        <p className="actions">
-          <a className="button dark" href={RELEASES}>
-            Download
-          </a>
-          <a className="button" href={LAB}>
-            Or stay in the browser
-          </a>
-        </p>
-      </header>
-      <div>
+    <section className="install" id="install" data-tone="night">
+      <div className="light" data-liquid="fade" aria-hidden="true" />
+      <div className="install-panel under-nav" data-glass="panel">
+        <header>
+          <h2>Run it locally</h2>
+          <p>One program for macOS, Linux and Windows. It works offline, needs no account and sends nothing.</p>
+        </header>
         <p className="command">
           <code>{COMMAND}</code>
-          <button className="button light" onClick={copy}>
+          <button className="solid small" onClick={copy}>
             {copied ? 'Copied' : 'Copy'}
           </button>
         </p>
@@ -52,6 +43,14 @@ export default function Install() {
             </div>
           ))}
         </dl>
+        <p className="actions">
+          <a className="solid" href={RELEASES}>
+            Download
+          </a>
+          <a className="button" data-glass="button" href={LAB}>
+            Use it in the browser
+          </a>
+        </p>
       </div>
     </section>
   )

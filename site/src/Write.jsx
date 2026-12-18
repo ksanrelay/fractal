@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Client } from '@lab/client.js'
 import { find } from '@lab/gels.js'
+import { calm, useStudio } from './glass.jsx'
 import { GUIDE, LAB } from './links.js'
-import { useStudio } from './useStudio.js'
 
-const FIRST = `name My first attractor
+const FIRST = `name My system
 
 param a = 3 from 1 to 5
 param b = 2.7 from 1 to 4
@@ -18,25 +18,24 @@ start x = 1, y = 1, z = 0
 solve rk4 step 0.004
 run 80 skip 10
 `
-const GEL = find('signal')
+const GEL = find('indigo')
 
 const pack = (text) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(text))).replaceAll('+', '-').replaceAll('/', '_')
 
 export default function Write() {
-  const canvas = useRef(null)
+  const room = useRef(null)
   const [text, setText] = useState(FIRST)
-  const [state, setState] = useState({ good: true, text: 'Change a number and watch.' })
+  const [state, setState] = useState({ good: true, text: 'Edit a number to see the orbit change.' })
   const [client, setClient] = useState(null)
-  const studio = useStudio(canvas, { plate: true }, (s, dt) => {
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!calm) {
-      s.angle += dt * 0.14
+  const studio = useStudio(room, { day: true }, (s, dt, box) => {
+    if (!calm()) {
+      s.angle += dt * 0.12
       s.head = ((s.head < 0 ? 0 : s.head) + dt * 0.03) % 1.03
     }
-    const wide = s.canvas.clientWidth > 860
-    s.shift = wide ? [0.4, 0] : [0, 0]
-    s.distance = 7.4
+    const wide = box.width > 900
+    s.shift = wide ? [0.38, 0] : [0, 0.52]
+    s.distance = wide ? 7.2 : 13
   })
 
   useEffect(() => {
@@ -62,7 +61,7 @@ export default function Write() {
         return
       }
       studio.show([{ points, stops: GEL.stops, beads: about.map }])
-      setState({ good: true, text: `${about.name} is on the turntable.` })
+      setState({ good: true, text: `Valid. ${about.vars.length} variables, ${about.params.length} parameters.` })
     }, 220)
     return () => {
       current = false
@@ -71,13 +70,12 @@ export default function Write() {
   }, [studio, client, text])
 
   return (
-    <section className="write">
-      <canvas ref={canvas} aria-hidden="true" />
-      <div className="write-panel">
-        <h2>Write your own</h2>
+    <section className="write" id="write" data-tone="day" ref={room}>
+      <div className="write-panel under-nav" data-glass="panel">
+        <h2>Write your own equations</h2>
         <p>
-          A system is a short text file. One line says how fast x changes, the next does y. This one is live, so edit it
-          here.
+          A system is a short text file: one line for each variable. Derivatives, exponents and dimensions are worked
+          out for you.
         </p>
         <textarea
           value={text}
@@ -89,15 +87,15 @@ export default function Write() {
           aria-describedby="write-state"
           data-lenis-prevent
         />
-        <p id="write-state" role="status" className={state.good ? undefined : 'bad'}>
+        <p id="write-state" role="status" className={state.good ? 'state' : 'state bad'}>
           {state.text}
         </p>
         <p className="actions">
-          <a className="button dark" href={`${LAB}#own?code=${pack(text)}&gel=signal`}>
+          <a className="solid" href={`${LAB}#own?code=${pack(text)}&room=white`}>
             Continue in the lab
           </a>
-          <a className="button" href={GUIDE}>
-            Read the guide
+          <a className="button" data-glass="button" href={GUIDE}>
+            Language guide
           </a>
         </p>
       </div>
