@@ -168,6 +168,10 @@ v0.1.0.
 - [x] Glass orb at the pointer of the landing page, which magnifies the bifurcation diagram and the gallery
 - [x] Slower scrolling
 - [x] New logo: one stem that divides into two arms and reads as F. Files are in `docs/logo`
+- [x] No liquid in the lab, and every action there glides or blends
+- [x] Figures checked against published values and independent calculations: longer runs, standard
+  errors, the clock of driven systems, angles, closed paths
+- [x] Footer, privacy policy, terms of use and disclaimer
 - [ ] Safari, Firefox and a real phone
 - [ ] Release, once approved
 

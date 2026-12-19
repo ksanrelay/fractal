@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+const PAGES = ['.', 'privacy', 'terms', 'disclaimer']
 const lab = fileURLToPath(new URL('../lab', import.meta.url))
 const TYPES = {
   '.html': 'text/html',
@@ -37,5 +38,8 @@ export default defineConfig({
   server: { fs: { allow: ['..'] } },
   worker: { format: 'es' },
   // Fonts and the engine stay as files, so that the page and the lab can share a cache.
-  build: { assetsInlineLimit: 0 },
+  build: {
+    assetsInlineLimit: 0,
+    rollupOptions: { input: PAGES.map((page) => fileURLToPath(new URL(`${page}/index.html`, import.meta.url))) },
+  },
 })

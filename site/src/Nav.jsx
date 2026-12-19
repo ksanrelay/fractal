@@ -4,6 +4,7 @@ import Mark from './Mark.jsx'
 
 export default function Nav() {
   const [tone, setTone] = useState('night')
+  const [away, setAway] = useState(false)
   useEffect(() => {
     // The bar takes the tone of the section below it.
     const look = () => {
@@ -12,6 +13,8 @@ export default function Nav() {
         return r.top <= 44 && r.bottom > 44
       })
       setTone(under?.dataset.tone ?? 'night')
+      // The footer has its own links, so the bar leaves it alone.
+      setAway(document.querySelector('.footer-top').getBoundingClientRect().top < 90)
       // Fields cannot be drawn on the canvas, so they are cut off where the bar begins.
       for (const el of document.querySelectorAll('.under-nav')) {
         const hidden = Math.max(0, 76 - el.getBoundingClientRect().top)
@@ -27,7 +30,7 @@ export default function Nav() {
     }
   }, [])
   return (
-    <nav className="nav" aria-label="Main" data-tone={tone} data-glass="nav">
+    <nav className={away ? 'nav away' : 'nav'} aria-label="Main" data-tone={tone} data-glass="nav">
       <a className="brand" href="#top">
         <Mark />
         Fractal
