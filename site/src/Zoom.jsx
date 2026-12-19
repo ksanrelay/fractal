@@ -176,7 +176,7 @@ export default function Zoom() {
         role="img"
         aria-label={`Bifurcation diagram of the logistic map for r from ${view.x0.toFixed(digits)} to ${view.x1.toFixed(digits)}`}
       />
-      <div className="zoom-scale">
+      <div className="zoom-scale under-nav">
         <span>r = {view.x0.toFixed(digits)}</span>
         <div className="actions">
           <button
