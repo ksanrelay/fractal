@@ -24,6 +24,7 @@ const FILES: &[File] = lab![
     "studio.js" "text/javascript; charset=utf-8",
     "shaders.js" "text/javascript; charset=utf-8",
     "math.js" "text/javascript; charset=utf-8",
+    "ease.js" "text/javascript; charset=utf-8",
     "gels.js" "text/javascript; charset=utf-8",
     "sliders.js" "text/javascript; charset=utf-8",
     "prints.js" "text/javascript; charset=utf-8",

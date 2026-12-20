@@ -1,5 +1,6 @@
 // The list of systems, with a small picture of each one.
 
+import { calm } from './ease.js'
 import { GELS } from './gels.js'
 import { Studio } from './studio.js'
 
@@ -46,6 +47,8 @@ export class Sheet {
       const points = await this.client.ask('path', { state: { source: system.source }, most: 40000, nudge: 0, settle: true })
       portrait(studio, id, points, system.map)
       print.getContext('2d').drawImage(canvas, 0, 0)
+      print.classList.add('ready')
+      if (!calm) print.animate({ opacity: [0, 1] }, { duration: 400, easing: 'ease' })
     }
     studio.gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
