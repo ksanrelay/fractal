@@ -68,7 +68,8 @@ export class Print {
     g.textBaseline = 'top'
     if (xName !== undefined) {
       for (const v of ticks(x0, x1, (right - left) / 90)) {
-        if (x(v) > right - 26 && xName) continue
+        // Leave room for the name at the end of the axis.
+        if (xName && x(v) + g.measureText(short(v)).width / 2 > right - g.measureText(xName).width - 10) continue
         g.fillText(short(v), x(v), bottom + 6)
       }
       g.fillStyle = this.look.ink
