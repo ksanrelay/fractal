@@ -44,7 +44,7 @@ Equations understand `+ - * / ^`, brackets, `pi`, `e`, the time `t`, and these f
 |---|---|
 | `name Lorenz` | The title. |
 | `about ...` | One sentence shown in the lab. |
-| `param rho = 28 from 0 to 200` | A number with a fader. Without a range, one is guessed. |
+| `param rho = 28 from 0 to 200` | A number with a slider. Without a range, one is guessed. |
 | `start x = 1, y = 0` | Where the orbit begins. Missing variables start at 0.1. |
 | `view x, y, z` | What to draw, as up to three equations. The third points up. |
 | `solve rk4 step 0.01` | The solver and its time step. Flows only. |

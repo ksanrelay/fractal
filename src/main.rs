@@ -10,7 +10,7 @@ use fractal::model::{Kind, Model};
 use fractal::solver::Method;
 use fractal::{report, systems};
 
-/// A studio for chaos. Run it without a command to open the lab in your browser.
+/// A laboratory for nonlinear dynamics. Run it without a command to open the lab in your browser.
 #[derive(Parser)]
 #[command(version)]
 struct Cli {

@@ -1,10 +1,10 @@
 # Fractal
 
-A studio for chaos.
+A laboratory for nonlinear dynamics.
 
 Fractal simulates systems that follow exact rules and still cannot be predicted for long.
-It shows their orbits as lit objects in a grey photo studio, puts every number on a fader,
-and measures how chaotic they are. Everything runs on your computer.
+It draws their orbits as lit objects, puts every number on a slider, and measures how
+chaotic they are. Everything runs on your computer.
 
 ![The Fractal lab showing the Lorenz system](docs/lab.jpg)
 
@@ -96,5 +96,5 @@ are in [`dev.md`](dev.md).
 
 ## License
 
-[MIT](LICENSE). Made by [Ksan Relay](https://ksanrelay.in). The Archivo typeface is under
-the [SIL Open Font License](lab/archivo-LICENSE.txt).
+[MIT](LICENSE). Made by [Ksan Relay](https://ksanrelay.in). The Geist typeface is under
+the [SIL Open Font License](lab/geist-LICENSE.txt).

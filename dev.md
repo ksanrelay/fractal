@@ -1,9 +1,8 @@
 # Fractal: development plan
 
-Fractal is a small open-source studio for chaos, made by Ksan Relay. It simulates
+Fractal is a small open-source laboratory for nonlinear dynamics, made by Ksan Relay. It simulates
 systems whose behaviour is fully determined and still impossible to predict far ahead,
-shows their orbits as lit objects in a grey photo studio, and measures how chaotic they
-are.
+shows their orbits as lit objects, and measures how chaotic they are.
 
 This file is the working plan. Tasks are ticked as they are finished.
 
@@ -15,7 +14,7 @@ This file is the working plan. Tasks are ticked as they are finished.
 - **One engine.** The terminal, the lab and the landing page run the same Rust code, so
   they can never disagree.
 - **Checked.** Every measurement is tested against a published or exact value.
-- **Beautiful.** The lab is a grey studio. Colour belongs to the object on show.
+- **Beautiful.** Black, white and one accent. Glass that behaves like glass.
 
 ## Stack
 
@@ -27,8 +26,9 @@ This file is the working plan. Tasks are ticked as they are finished.
 | Local server | `tiny_http` | Small, no async runtime |
 | Lab | Plain HTML, CSS and JavaScript | No build step, embedded in the binary |
 | 3D | WebGL 2, own renderer in `lab/studio.js` | Full control of light and shadow, shared by lab and site |
+| Glass | WebGL 2, own compositor in `lab/glass.js` | Refracts the real page, which CSS filters cannot do in every browser |
 | Landing page | React, Vite, Motion, Lenis | Static output, scroll-driven story |
-| Type | Archivo, a variable font with a width axis | The width of a letter can carry data |
+| Type | Geist | The typeface of the Ksan Relay site |
 | Hosting | Vercel | Static files at `fractal.ksanrelay.in`, lab at `/lab` |
 
 ## Layout
@@ -60,14 +60,16 @@ scripts/         build helpers
 
 ## Look
 
-A photographer's studio: a grey paper backdrop that curves from floor to wall, one large
-soft lamp above, a tall lamp on each side, and a turntable set into the floor. The orbit
-hangs in the middle as a lacquered, chrome or clay object and throws a soft shadow.
+A black room or a white one, with nothing in it but the orbit and the instruments. The
+interface is liquid glass, drawn in WebGL and never imitated with CSS.
 
-- **Greys** carry the room, the panels and the text.
-- **Gels** carry the colour. Each gel is a set of three colours for slow, medium and fast.
-- **The desk** below the studio is dark graphite, with one vertical fader per parameter.
-- **Prints** on the desk hold the measurements, drawn as ink on pale paper.
+- **Black and white** carry the rooms, the panels and the text. Black is `#000`, white is
+  `#fff`.
+- **Indigo** is the one accent: the orbit, the chosen value, chaos in a plot.
+- **Glass** is a lens. `lab/glass.js` draws the page to a texture, and every panel, button
+  and slider then bends that picture with Snell's law, once per colour. There are two
+  layers, so a control also bends the panel under it.
+- **Liquid** is the only kind of gradient. It moves slowly and stays near the edges.
 
 ## Build stages
 
@@ -149,6 +151,22 @@ Goal: publish v0.1.0.
 - [x] Release workflow with macOS, Linux and Windows binaries
 - [x] Tag `v0.1.0` and publish the release
 
+### Stage 8: Glass
+
+Goal: a professional instrument in black, white and indigo. Replaces the grey studio of
+v0.1.0.
+
+- [x] Glass compositor with refraction, frosting, dispersion and rim light
+- [x] Glass sliders, tabs and buttons that move like liquid
+- [x] Black room, white room, floor ring, reflection and cutting plane
+- [x] New lab interface with more figures in the readout
+- [x] Opening scene that measures one orbit in four steps
+- [x] Words and pictures of the landing page drawn on the glass canvas
+- [x] Magnifying lens for the bifurcation diagram and the gallery
+- [x] Slower scrolling
+- [ ] Safari, Firefox and a real phone
+- [ ] Release, once approved
+
 ## Progress
 
 | Stage | State |
@@ -160,6 +178,7 @@ Goal: publish v0.1.0.
 | 5. Lab | Done |
 | 6. Landing page | Done |
 | 7. Release | Done |
+| 8. Glass | Done, not released |
 
 ## Parked ideas
 
