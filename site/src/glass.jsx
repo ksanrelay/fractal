@@ -32,8 +32,23 @@ export function GlassPage({ children }) {
     })
     setGlass(made)
 
-    // A long glide: each frame covers a small part of the way that is left.
-    const lenis = calm() ? null : new Lenis({ lerp: 0.045, wheelMultiplier: 0.6, syncTouch: true, syncTouchLerp: 0.06, anchors: { duration: 2.4 } })
+    // A long glide: each frame covers a small part of the way that is left. The wheel does not
+    // set the goal at once either. Its push is handed over bit by bit, so that scrolling
+    // starts as softly as it stops.
+    let push = 0
+    const lenis = calm() ? null : new Lenis({
+      lerp: 0.03,
+      virtualScroll: ({ deltaY, event }) => {
+        if (event.type !== 'wheel' || event.ctrlKey || event.target.closest?.('[data-lenis-prevent]')) return true
+        event.preventDefault()
+        push += deltaY * 0.5
+        return false
+      },
+      syncTouch: true,
+      syncTouchLerp: 0.045,
+      // Links start gently as well as stop gently.
+      anchors: { duration: 3, easing: (t) => (1 - Math.cos(Math.PI * t)) / 2 },
+    })
     made.lenis = lenis
     let before = performance.now()
     let frame = requestAnimationFrame(function loop(time) {
@@ -41,6 +56,11 @@ export function GlassPage({ children }) {
       const dt = Math.min(0.05, Math.max(0, time - before) / 1000)
       before = time
       // Scroll first, then draw, so that the canvas and the page never drift apart.
+      if (Math.abs(push) > 0.1) {
+        const part = push * (1 - Math.exp(-dt / 0.28))
+        push -= part
+        lenis.scrollTo(lenis.targetScroll + part, { programmatic: false, lerp: 0.034 })
+      }
       lenis?.raf(time)
       made.frame(dt)
     })
