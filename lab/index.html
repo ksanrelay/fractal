@@ -14,7 +14,6 @@
 <body data-tone="night">
   <canvas id="stage" aria-hidden="true"></canvas>
   <main class="room" id="room">
-    <div class="light" data-liquid="corners" data-power="0.8" aria-hidden="true"></div>
     <div class="hold" id="hold" tabindex="0" role="application" aria-label="The orbit. Drag or use the arrow keys to turn it, plus and minus to zoom."></div>
 
     <header class="bar" data-glass="bar">
@@ -26,7 +25,7 @@
     </header>
 
     <div class="bar tools" data-glass="bar">
-      <button id="tone" data-glass="button">White room</button>
+      <button id="tone" data-glass="button"><span>White room</span></button>
       <button id="edit" data-glass="button" aria-expanded="false" aria-controls="editor">Equations</button>
       <button id="save" data-glass="button" aria-haspopup="menu" aria-expanded="false">Save</button>
     </div>
@@ -78,13 +77,13 @@
         </div>
         <div class="options" id="options"></div>
       </div>
-      <div class="paper"><canvas id="print" role="img" aria-label="Plot of the chosen measurement"></canvas></div>
+      <div class="paper"><canvas id="print" role="img" aria-label="Plot of the chosen measurement"></canvas><canvas id="print-past" aria-hidden="true"></canvas><i class="marker" id="marker"></i></div>
       <p class="caption" id="caption"></p>
     </section>
 
     <div class="motion">
       <button id="again" data-glass="button">Replay</button>
-      <button id="turn" data-glass="button" aria-pressed="true">Pause</button>
+      <button id="turn" data-glass="button" aria-pressed="true"><span>Pause</span></button>
     </div>
     <p class="note" id="note" role="status"></p>
 

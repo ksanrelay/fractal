@@ -9,12 +9,13 @@
 //   data-glass="panel | bar | button"    a piece of glass, shaped like the element
 //   data-drop                            a droplet that follows the selected child
 //   data-slide                           a slider made of a groove and a glass thumb
-//   data-liquid                          a moving rose surface
+//   data-liquid                          a moving rose surface, for the landing page
 //   data-lens                            a place where the orb at the pointer grows and magnifies
 //   data-ink                             words and pictures that glass may bend (see `ink.js`
 //                                        of the site)
 
-import { clamp } from './math.js'
+import { pull } from './ease.js'
+import { clamp, mix } from './math.js'
 import * as shaders from './shaders.js'
 import { attribute, buffer, program, smooth, texture } from './studio.js'
 
@@ -65,6 +66,9 @@ export class Glass {
     this.pointer = { x: -1e4, y: -1e4 }
     /** What lies behind everything: 0 is black, 1 is white. */
     this.room = 0
+    /** The last picture, while it dissolves into the new one. */
+    this.past = null
+    this.fading = 0
     /** Functions that draw into the first texture. Each gets `(target, ratio, dt)`. */
     this.scenes = new Set()
     /** Draws words and pictures with `draw()`. Set by the page if it needs them. */
@@ -121,7 +125,7 @@ export class Glass {
 
   /** Whether something is still in motion and needs another frame. */
   get busy() {
-    if (this.orb?.busy) return true
+    if (this.fading || this.orb?.busy) return true
     for (const p of this.parts.values()) if (p.busy || (p.liquid && p.seen && p.el.dataset.liquid === 'fade' && !this.calm.matches)) return true
     return false
   }
@@ -134,7 +138,7 @@ export class Glass {
     if (canvas.width === w && canvas.height === h && this.under) return
     canvas.width = w
     canvas.height = h
-    for (const old of [this.under, this.over, this.top]) {
+    for (const old of [this.under, this.over, this.top, this.past]) {
       if (old) {
         gl.deleteFramebuffer(old.frame)
         gl.deleteTexture(old.color)
@@ -144,10 +148,42 @@ export class Glass {
       gl.deleteFramebuffer(this.raw.frame)
       this.raw.parts.forEach((r) => gl.deleteRenderbuffer(r))
     }
+    this.past = null
+    this.fading = 0
     this.under = layer(gl, w, h)
     this.over = layer(gl, w, h)
     this.top = layer(gl, w, h)
     this.raw = soft(gl, w, h)
+  }
+
+  /**
+   * Blends whatever the scenes show now into whatever they show next. A second call in the
+   * middle of a blend starts from the blend, so quick changes run together.
+   */
+  dissolve(seconds = 0.5) {
+    if (this.calm.matches || !this.under) return
+    const { gl } = this
+    const { width: w, height: h } = this.canvas
+    this.past ??= layer(gl, w, h)
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.under.frame)
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.past.frame)
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+    this.fading = 1
+    this.pace = 5 / seconds
+  }
+
+  #past(dt) {
+    if (!this.fading) return
+    this.fading *= Math.exp(-this.pace * dt)
+    if (this.fading < 0.006) this.fading = 0
+    const { gl } = this
+    gl.useProgram(this.copy.id)
+    gl.bindVertexArray(this.bare)
+    texture(gl, this.copy.at('uFrom'), 0, this.past.color)
+    gl.blendColor(0, 0, 0, this.fading)
+    gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   }
 
   frame(dt) {
@@ -167,6 +203,7 @@ export class Glass {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     for (const draw of this.scenes) draw(this.raw.frame, this.ratio, dt)
     this.#flat(this.raw.frame)
+    this.#past(dt)
     for (const p of parts) if (p.liquid && !p.inside) this.#liquid(p)
     this.ink?.draw()
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.raw.frame)
@@ -256,19 +293,21 @@ export class Glass {
 
   #glass(part, from) {
     const { gl, ratio } = this
-    const { box, look, day } = part
+    const { box, look, tone } = part
     const small = Math.min(box.w, box.h) / 2
     const bevel = Math.min(look.bevel, small)
-    const p = this.use('glass', box, day ? bevel * 3 : 1)
+    const p = this.use('glass', box, tone ? bevel * 3 : 1)
     gl.uniform1f(p.at('uRound'), Math.min(box.round, small) * ratio)
     gl.uniform1f(p.at('uBevel'), bevel * ratio)
     gl.uniform1f(p.at('uDepth'), look.depth * ratio)
     gl.uniform1f(p.at('uBlur'), look.blur && Math.max(0, look.blur + Math.log2(ratio) - 1))
     gl.uniform1f(p.at('uZoom'), look.zoom ?? 1)
-    const tint = day && look.layer === 1 ? Math.max(look.tint, 0.7) : look.tint
-    gl.uniform4f(p.at('uTint'), ...(look.milk || day ? [1, 1, 1] : [0.035, 0.035, 0.035]), tint)
-    gl.uniform1f(p.at('uLift'), (day ? 0.4 : 1) * part.lift.value)
-    gl.uniform1f(p.at('uShade'), day ? 0.10 : 0)
+    const tint = look.layer === 1 ? mix(look.tint, Math.max(look.tint, 0.7), tone) : look.tint
+    const body = look.milk ? 1 : mix(0.035, 1, tone)
+    gl.uniform4f(p.at('uTint'), body, body, body, tint)
+    gl.uniform1f(p.at('uLift'), mix(1, 0.4, tone) * part.lift.value)
+    gl.uniform1f(p.at('uShade'), 0.1 * tone)
+    gl.uniform1f(p.at('uShow'), part.show ?? 1)
     gl.uniform1f(p.at('uRim'), look.rim)
     texture(gl, p.at('uBack'), 0, from.color)
     this.cover()
@@ -276,30 +315,25 @@ export class Glass {
 
   #groove(part) {
     const { gl, ratio } = this
-    const { groove, day } = part
+    const { groove, tone } = part
     const p = this.use('track', groove)
     gl.uniform1f(p.at('uRound'), (groove.h / 2) * ratio)
     gl.uniform1f(p.at('uFill'), groove.fill * ratio)
-    gl.uniform1f(p.at('uTime'), this.time)
-    gl.uniform1f(p.at('uScale'), ratio)
-    gl.uniform4f(p.at('uTint'), ...(day ? [0, 0, 0, 0.13] : [1, 1, 1, 0.17]))
+    const body = 1 - tone
+    gl.uniform4f(p.at('uTint'), body, body, body, mix(0.17, 0.13, tone))
+    gl.uniform1f(p.at('uShow'), part.show)
     this.cover()
   }
 
   #liquid(part) {
     const { gl, ratio } = this
     const p = this.use('liquid', part.box)
-    const over = part.el.dataset.liquid === 'corners'
-    // Light adds to what is already there. A surface covers it.
-    gl.blendFunc(gl.ONE, over ? gl.ONE_MINUS_SRC_COLOR : gl.ONE_MINUS_SRC_ALPHA)
     gl.uniform1f(p.at('uRound'), part.box.round * ratio)
     gl.uniform1f(p.at('uTime'), this.time)
     gl.uniform1f(p.at('uScale'), ratio * (part.inside ? 0.42 : 1))
-    gl.uniform1f(p.at('uFade'), { fade: 1, corners: 2 }[part.el.dataset.liquid] ?? 0)
-    gl.uniform1f(p.at('uPower'), Number(part.el.dataset.power ?? 1))
+    gl.uniform1f(p.at('uFade'), part.el.dataset.liquid === 'fade' ? 1 : 0)
     gl.uniform2f(p.at('uPointer'), this.pointer.x * ratio, this.pointer.y * ratio)
     this.cover()
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   }
 }
 
@@ -313,7 +347,7 @@ const QUIET = 'input, textarea, select'
 class Orb {
   on = false
   seen = false
-  day = false
+  tone = 0
   box = { x: 0, y: 0, w: 0, h: 0, round: 0 }
   look = {}
   lift = new Spring(0)
@@ -329,7 +363,7 @@ class Orb {
     const under = this.on ? document.elementFromPoint(pointer.x, pointer.y) : null
     const wide = Boolean(under?.closest('[data-lens]'))
     this.size.goal = !under || under.closest(QUIET) ? 0 : wide ? 176 : 58
-    if (under) this.day = under.closest('[data-tone]')?.dataset.tone === 'day'
+    if (under) this.tone = under.closest('[data-tone]')?.dataset.tone === 'day' ? 1 : 0
     // It appears where the pointer is, and does not fly in from its last place.
     if (calm || this.size.value < 1) {
       this.x.jump(pointer.x)
@@ -371,10 +405,14 @@ class Part {
     /** A liquid that fills a control lies on top of the panels. */
     this.inside = this.liquid && Boolean(el.closest('[data-glass]'))
     this.style = getComputedStyle(el)
+    /** Everything it lies in. If one of those fades, the glass fades with it. */
+    this.around = []
+    for (let up = el; up && up !== document.body; up = up.parentElement) this.around.push(getComputedStyle(up))
+    this.show = 1
   }
 
   get busy() {
-    return this.seen && (this.lift.moving || Object.values(this.springs ?? {}).some((s) => s.moving))
+    return this.seen && (this.changing || this.lift.moving || Object.values(this.springs ?? {}).some((s) => s.moving))
   }
 
   update(dt, pointer) {
@@ -384,7 +422,14 @@ class Part {
       r.width > 0 && r.bottom > -60 && r.top < innerHeight + 60 && r.right > -60 && r.left < innerWidth + 60 &&
       this.style.visibility !== 'hidden'
     if (!this.seen) return
-    this.day = (el.closest('[data-tone]')?.dataset.tone ?? 'night') === 'day'
+    const show = this.around.reduce((all, s) => all * s.opacity, 1)
+    const room = el.closest('[data-tone]')?.dataset.tone === 'day' ? 1 : 0
+    // The first time there is nothing to change from.
+    this.tone = this.tone === undefined ? room : mix(this.tone, room, pull(7, dt))
+    if (Math.abs(this.tone - room) < 0.004) this.tone = room
+    this.changing = show !== this.show || this.tone !== room
+    this.show = show
+    if (show < 0.004) this.seen = false
     if (this.slide) return this.#slide(r, dt)
     if (this.drop) return this.#drop(dt)
     const over =
@@ -433,11 +478,13 @@ class Part {
     const share = (el.value - el.min) / (el.max - el.min || 1)
     this.springs ??= { at: new Spring(share, 900, 52), size: new Spring(0, 420, 22) }
     const { at, size } = this.springs
-    // While held, the thumb stays under the finger.
+    at.goal = share
+    // While held, the thumb follows the finger closely, but does not jump to a click.
     if (held) {
-      at.speed = (share - at.value) / Math.max(dt, 0.008)
-      at.value = at.goal = share
-    } else at.goal = share
+      const step = (share - at.value) * pull(30, dt)
+      at.speed = step / Math.max(dt, 0.008)
+      at.value += step
+    }
     size.goal = held ? 1 : el.matches(':hover, :focus-visible') ? 0.35 : 0
     at.step(held ? 0 : dt)
     size.step(dt)
@@ -445,14 +492,14 @@ class Part {
     const reach = r.width - 44
     const x = r.left + 22 + clamp(at.value, 0, 1) * reach
     const y = r.top + r.height / 2
-    const pull = Math.min(12, Math.abs(at.speed) * 2.2)
+    const stretch = Math.min(12, Math.abs(at.speed) * 2.2)
     this.groove = { x: r.left, y: y - 4, w: r.width, h: 8, fill: x - r.left }
-    this.box = { x: x - (tw + pull) / 2, y: y - (th - pull * 0.35) / 2, w: tw + pull, h: th - pull * 0.35, round: th / 2 }
+    this.box = { x: x - (tw + stretch) / 2, y: y - (th - stretch * 0.35) / 2, w: tw + stretch, h: th - stretch * 0.35, round: th / 2 }
     this.lift.goal = size.goal
     this.lift.step(dt)
     // Milky at rest, clear when held.
     const rest = 1 - clamp(size.value, 0, 1)
-    this.look = { bevel: th / 2, depth: 9 + size.value * 7, blur: 0, tint: rest * (this.day ? 0.4 : 0.06), milk: true, rim: 1.5, zoom: 2.1 - size.value * 0.5 }
+    this.look = { bevel: th / 2, depth: 9 + size.value * 7, blur: 0, tint: rest * mix(0.06, 0.4, this.tone), milk: true, rim: 1.5, zoom: 2.1 - size.value * 0.5 }
   }
 }
 

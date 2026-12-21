@@ -88,6 +88,7 @@ uniform float uFinish;    // 0 lacquer, 1 chrome, 2 clay
 uniform float uHead;      // position of the travelling light along the orbit
 uniform float uTail;
 uniform float uDay;       // 0 in the black room, 1 in the white one
+uniform float uShine;     // strength of the travelling light
 uniform float uMirror;
 out vec4 oColor;
 
@@ -161,7 +162,7 @@ vec3 shade(vec3 p, vec3 n, float speed, float index) {
   float behind = uHead - index;
   if (behind >= 0.0 && behind < uTail) {
     float glow = pow(1.0 - behind / uTail, 2.2);
-    c = mix(c, mix(vec3(2.4) + base * 2.0, base * 0.2, uDay), glow * 0.85);
+    c = mix(c, mix(vec3(2.4) + base * 2.0, base * 0.2, uDay), glow * 0.85 * uShine);
   }
   c = film(c);
   // The reflection in the floor fades with depth.
@@ -343,6 +344,7 @@ uniform vec4 uTint;
 uniform float uLift;      // light under a pointer
 uniform float uShade;     // shadow, for white rooms
 uniform float uRim;
+uniform float uShow;      // 0 is gone, 1 is fully there
 in vec2 vAt;
 out vec4 oColor;
 
@@ -369,7 +371,7 @@ void main() {
   float far = clamp(1.0 - max(below, 0.0) / (uBevel * 2.2), 0.0, 1.0);
   float shadow = uShade * far * far * far;
   if (cover <= 0.0) {
-    oColor = vec4(0.0, 0.0, 0.0, shadow);
+    oColor = vec4(0.0, 0.0, 0.0, shadow * uShow);
     return;
   }
   // Which way the nearest edge lies.
@@ -403,29 +405,27 @@ void main() {
   // Light gathers inside the rim on the side away from the lamp.
   c += min(uRim * uRim, 1.4) * 0.42 * pow(u, 1.6) * max(-lamp, 0.0) * (1.0 - glance);
   c += uLift * (0.02 + 0.06 * height);
-  oColor = vec4(c * cover, cover + shadow * (1.0 - cover));
+  oColor = vec4(c * cover, cover + shadow * (1.0 - cover)) * uShow;
 }
 `
 
-/** A groove, filled with liquid up to a point. */
-export const TRACK_SKIN = HEAD + SHAPE + LIQUID + `
+/** A groove, filled with colour up to a point. */
+export const TRACK_SKIN = HEAD + SHAPE + `
 uniform float uFill;      // in pixels from the left
-uniform float uTime;
-uniform float uScale;
 uniform vec4 uTint;
+uniform float uShow;
 in vec2 vAt;
 out vec4 oColor;
 void main() {
   vec2 p = vAt - uBox.xy;
   float cover = clamp(0.5 - edge(p), 0.0, 1.0);
   float from = p.x + uBox.z;
-  // The liquid ends in a rounded front, which the thumb then magnifies.
+  // The colour ends in a rounded front, which the thumb then magnifies.
   float half_ = uFill * 0.5;
   vec2 q = abs(vec2(from - half_, p.y)) - vec2(half_, uBox.w) + uRound;
   float front = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - uRound;
   float full = clamp(0.5 - front, 0.0, 1.0);
-  vec3 wet = liquid(vAt / (150.0 * uScale), uTime * 2.2) * 0.35 + vec3(0.72, 0.24, 0.35);
-  oColor = mix(vec4(uTint.rgb, 1.0) * uTint.a, vec4(wet, 1.0), full) * cover;
+  oColor = mix(vec4(uTint.rgb, 1.0) * uTint.a, vec4(0.94, 0.30, 0.44, 1.0), full) * cover * uShow;
 }
 `
 
@@ -433,8 +433,7 @@ export const LIQUID_SKIN = HEAD + SHAPE + LIQUID + `
 uniform float uTime;
 uniform float uScale;
 uniform vec2 uPointer;
-uniform float uFade;      // 1 melts the top and bottom into black, 2 keeps only the lower corners
-uniform float uPower;
+uniform float uFade;      // 1 melts the top and bottom into black
 in vec2 vAt;
 out vec4 oColor;
 void main() {
@@ -446,16 +445,7 @@ void main() {
   q += away * exp(-dot(away, away)) * 0.35;
   vec3 c = liquid(q + 3.0, uTime);
   float rim = min(p.y + uBox.w, uBox.w - p.y) / (uBox.w * 0.9);
-  if (uFade > 1.5) {
-    vec2 k = p / uBox.zw;
-    c = mix(c, vec3(0.96, 0.29, 0.44) * c.r, 0.8);
-    // Black stays black: only the two lower corners carry light.
-    float corner = length((abs(k) - vec2(1.05, 0.0)) * vec2(1.0, 0.0) + vec2(0.0, k.y - 1.05) * 0.8);
-    c *= pow(smoothstep(0.85, 0.0, corner), 1.4);
-  } else {
-    c *= mix(1.0, smoothstep(0.0, 1.0, rim), uFade);
-  }
-  c *= uPower;
+  c *= mix(1.0, smoothstep(0.0, 1.0, rim), uFade);
   oColor = vec4(c + (grain(vAt) - 0.5) / 128.0, 1.0) * cover;
 }
 `

@@ -1,5 +1,6 @@
 // Draws orbits as lit objects, in a black room or a white one.
 
+import { pull } from './ease.js'
 import { linear } from './gels.js'
 import { box, clamp, dot, look, mix, multiply, perspective, unit, cross, minus } from './math.js'
 import * as shaders from './shaders.js'
@@ -37,6 +38,7 @@ export class Studio {
     this.grown = 1
     /** Where the travelling light is, from 0 to 1. Negative turns it off. */
     this.head = -1
+    this.shine = 1
     this.paths = []
     this.frame = null
     this.#build()
@@ -110,14 +112,16 @@ export class Studio {
    * Draws into the current target.
    * @param {{ x: number, y: number, w: number, h: number }} view In pixels from the bottom left.
    * @param {WebGLFramebuffer | null} target
+   * @param {number} dt Seconds since the last frame.
    */
-  render(view = { x: 0, y: 0, w: this.gl.drawingBufferWidth, h: this.gl.drawingBufferHeight }, target = null) {
+  render(view = { x: 0, y: 0, w: this.gl.drawingBufferWidth, h: this.gl.drawingBufferHeight }, target = null, dt = 1 / 60) {
     if (!this.frame || !this.goal) return
     const gl = this.gl
+    const near = pull(8, dt)
     for (const key of ['scale', 'radius']) {
-      this.frame[key] = mix(this.frame[key], this.goal[key], 0.16)
+      this.frame[key] = mix(this.frame[key], this.goal[key], near)
     }
-    this.frame.centre = this.frame.centre.map((c, i) => mix(c, this.goal.centre[i], 0.16))
+    this.frame.centre = this.frame.centre.map((c, i) => mix(c, this.goal.centre[i], near))
 
     gl.disable(gl.BLEND)
     gl.enable(gl.DEPTH_TEST)
@@ -164,6 +168,7 @@ export class Studio {
       gl.uniform1f(p.at('uFinish'), this.finish)
       gl.uniform1f(p.at('uDay'), this.day)
       gl.uniform1f(p.at('uHead'), this.head < 0 ? -1 : this.head * path.count)
+      gl.uniform1f(p.at('uShine'), this.shine)
       gl.uniform1f(p.at('uTail'), Math.max(1, path.count * 0.022))
       texture(gl, p.at('uDepth'), 0, this.cast.depth)
       path.draw(path.count * this.grown)
