@@ -147,7 +147,7 @@ Goal: publish v0.1.0.
 - [x] README and language guide
 - [x] Continuous integration: format, lint, tests, WebAssembly build
 - [x] Release workflow with macOS, Linux and Windows binaries
-- [ ] Tag `v0.1.0` and publish the release
+- [x] Tag `v0.1.0` and publish the release
 
 ## Progress
 
@@ -159,7 +159,7 @@ Goal: publish v0.1.0.
 | 4. Studio | Done |
 | 5. Lab | Done |
 | 6. Landing page | Done |
-| 7. Release | In progress |
+| 7. Release | Done |
 
 ## Parked ideas
 
