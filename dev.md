@@ -69,7 +69,9 @@ interface is liquid glass, drawn in WebGL and never imitated with CSS.
 - **Glass** is a lens. `lab/glass.js` draws the page to a texture, and every panel, button
   and slider then bends that picture with Snell's law, once per colour. There are two
   layers, so a control also bends the panel under it.
-- **Liquid** is the only kind of gradient. It moves slowly and stays near the edges.
+- **Liquid** is the only kind of gradient, and only the landing page has it. The lab has none.
+- **Motion** in the lab always starts from what is on screen. `lab/ease.js` and the glass blend
+  old into new, so nothing jumps. With reduced motion switched on, changes are instant.
 
 ## Build stages
 

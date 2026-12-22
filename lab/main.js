@@ -1,6 +1,7 @@
 // The lab.
 
 import { Client } from './client.js'
+import { calm, count, cross, pull, resize } from './ease.js'
 import { GELS, find } from './gels.js'
 import { Glass } from './glass.js'
 import { clamp } from './math.js'
@@ -10,7 +11,6 @@ import { sliders, tidy } from './sliders.js'
 import { FINISHES, Studio } from './studio.js'
 
 const $ = (id) => document.getElementById(id)
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const NUDGE = 1e-6
 
 // Three workers, so that a long measurement never holds up the picture.
@@ -28,7 +28,7 @@ try {
   $('about').textContent = `${e.message} The lab needs it to draw.`
   throw e
 }
-const print = new Print($('print'))
+const print = new Print($('print'), $('print-past'))
 
 /** Everything that decides what is on screen. */
 const now = {
@@ -70,8 +70,9 @@ function later(wait, f) {
 let noteTimer
 function note(text) {
   $('note').textContent = text
+  $('note').classList.add('on')
   clearTimeout(noteTimer)
-  noteTimer = setTimeout(() => ($('note').textContent = ''), 2400)
+  noteTimer = setTimeout(() => $('note').classList.remove('on'), 2400)
 }
 
 // The picture
@@ -79,8 +80,15 @@ function note(text) {
 let motion = !calm
 let growing = false
 let fresh = 0
-/** Asks for a few more frames, enough for the object to glide into place. */
-const wake = () => (fresh = 70)
+/** Asks for frames for a little longer, enough for everything to glide into place. */
+const wake = (time = 1.4) => (fresh = Math.max(fresh, time))
+
+/** Where the camera is going. The studio follows it, so no movement starts or stops at once. */
+const want = { angle: studio.angle, tilt: studio.tilt, distance: studio.distance }
+/** How fast the orbit still turns after a drag. */
+let spin = 0
+/** How much of its own turning speed the orbit has, from 0 to 1. */
+let pace = 0
 
 async function redraw({ grow = false, jump = false } = {}) {
   const twin = now.tab === 'twins'
@@ -94,14 +102,16 @@ async function redraw({ grow = false, jump = false } = {}) {
   if (twin) {
     const other = now.gel.id === 'silver' ? find('rose') : find('silver')
     now.shown = [{ points: result.a, stops, beads }, { points: result.b, stops: other.stops, beads }]
+    glass.dissolve(grow ? 0.8 : 0.4)
     studio.show(now.shown, { jump })
-    print.twins({ gaps: result.gaps, step: now.about.map ? 1 : now.step, rate: exponents?.exponents[0], name: now.about.map ? 'iterations' : 'time' })
     now.gaps = result.gaps
+    onPaper(paintTwins)
   } else {
     if (result.length < 6) note('The orbit leaves at once. Try other values.')
     now.shown = [{ points: result, stops, beads }]
+    glass.dissolve(grow ? 0.8 : 0.4)
     studio.show(now.shown, { jump })
-    facts()
+    resize($('readout'), facts)
   }
   if (grow && !calm) {
     studio.grown = 0
@@ -114,7 +124,7 @@ let before = 0
 let sway = 0
 function frame(time) {
   requestAnimationFrame(frame)
-  const dt = Math.min(0.05, (time - before) / 1000)
+  const dt = Math.min(0.05, Math.max(0, time - before) / 1000)
   before = time
   if (growing) {
     // Begin slowly enough to follow by eye, then speed up.
@@ -122,21 +132,35 @@ function frame(time) {
     studio.grown = Math.min(1, studio.grown + dt * slow * (0.12 + studio.grown * 3))
     growing = studio.grown < 1
   }
-  if (motion && !holding) {
-    if (studio.flat) {
-      sway += dt * 0.35
-      studio.angle = pose(now.id)[0] + Math.sin(sway) * 0.4
-    } else {
-      studio.angle += dt * 0.16
-    }
-    studio.head = growing ? -1 : ((studio.head < 0 ? 0 : studio.head) + dt * 0.022) % 1.03
+  pace += ((motion && !holding ? 1 : 0) - pace) * pull(5, dt)
+  if (pace < 0.002) pace = 0
+  if (studio.flat) {
+    sway += dt * 0.35 * pace
+    want.angle += Math.cos(sway) * 0.14 * dt * pace
+  } else {
+    want.angle += dt * 0.16 * pace
   }
-  if (!(motion || growing || holding || glass.busy || fresh-- > 0) || document.hidden) return
+  if (!holding) {
+    want.angle += spin * dt
+    spin *= 1 - pull(3, dt)
+    if (Math.abs(spin) < 0.004) spin = 0
+  }
+  let far = 0
+  for (const key in want) {
+    const gap = want[key] - studio[key]
+    studio[key] += calm ? gap : gap * pull(13, dt)
+    far = Math.max(far, Math.abs(gap))
+  }
+  studio.shine += ((motion ? 1 : 0) - studio.shine) * pull(6, dt)
+  if (growing || studio.shine < 0.01) studio.head = -1
+  else studio.head = ((studio.head < 0 ? 0 : studio.head) + dt * 0.022) % 1.03
+  fresh -= dt
+  if (!(pace || spin || far > 2e-4 || growing || holding || glass.busy || fresh > 0) || document.hidden) return
   glass.frame(dt)
 }
 
 /** The orbit sits in the middle of the space that the panels leave free. */
-glass.scenes.add((target, ratio) => {
+glass.scenes.add((target, ratio, dt) => {
   const { innerWidth: w, innerHeight: h } = window
   const roomy = w > 1120 && h > 640
   const { width, height } = glass.canvas
@@ -144,29 +168,38 @@ glass.scenes.add((target, ratio) => {
     const low = $('prints').getBoundingClientRect().top
     const { left, right } = $('prints').getBoundingClientRect()
     studio.shift = [(left + right) / w - 1, 1 - (low + 40) / h]
-    studio.render({ x: 0, y: 0, w: width, h: height }, target)
+    studio.render({ x: 0, y: 0, w: width, h: height }, target, dt)
   } else {
     // On a small screen the picture scrolls away with the page.
     const tall = Math.round(h * 0.62 * ratio)
     studio.shift = [0, 0]
-    studio.render({ x: 0, y: height - tall + Math.round(scrollY * ratio), w: width, h: tall }, target)
+    studio.render({ x: 0, y: height - tall + Math.round(scrollY * ratio), w: width, h: tall }, target, dt)
   }
 })
-addEventListener('pointermove', () => (fresh = Math.max(fresh, 12)))
-addEventListener('scroll', () => (fresh = Math.max(fresh, 12)), { passive: true })
+addEventListener('pointermove', () => wake(0.3))
+addEventListener('scroll', () => wake(0.3), { passive: true })
 
 let holding = false
+let moved = 0
 hold.onpointerdown = (e) => {
   holding = true
+  spin = 0
+  moved = e.timeStamp
   hold.setPointerCapture(e.pointerId)
 }
 hold.onpointermove = (e) => {
   if (!holding) return
-  studio.angle -= e.movementX * 0.008
-  studio.tilt = clamp(studio.tilt + e.movementY * 0.005, 0.02, 1.3)
+  const turn = -e.movementX * 0.008
+  const time = Math.max(0.004, (e.timeStamp - moved) / 1000)
+  moved = e.timeStamp
+  spin += (clamp(turn / time, -5, 5) - spin) * 0.35
+  want.angle += turn
+  want.tilt = clamp(want.tilt + e.movementY * 0.005, 0.02, 1.3)
 }
-hold.onpointerup = hold.onpointercancel = () => {
+hold.onpointerup = hold.onpointercancel = (e) => {
   holding = false
+  // A hand that stopped before letting go does not throw the orbit.
+  if (calm || e.timeStamp - moved > 90) spin = 0
   wake()
 }
 hold.addEventListener(
@@ -175,19 +208,19 @@ hold.addEventListener(
     // On a small screen the page itself scrolls, so zoom only with a pinch there.
     if (getComputedStyle(document.body).overflow !== 'hidden' && !e.ctrlKey) return
     e.preventDefault()
-    studio.distance = clamp(studio.distance * Math.exp(e.deltaY * 0.0012), 2.6, 12)
+    want.distance = clamp(want.distance * Math.exp(e.deltaY * 0.0012), 2.6, 12)
     wake()
   },
   { passive: false },
 )
 hold.onkeydown = (e) => {
-  const move = { ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.06], ArrowDown: [0, -0.06] }[e.key]
+  const move = { ArrowLeft: [0.16, 0], ArrowRight: [-0.16, 0], ArrowUp: [0, 0.09], ArrowDown: [0, -0.09] }[e.key]
   if (move) {
     e.preventDefault()
-    studio.angle += move[0]
-    studio.tilt = clamp(studio.tilt + move[1], 0.02, 1.3)
-  } else if (e.key === '+' || e.key === '=') studio.distance = clamp(studio.distance * 0.92, 2.6, 12)
-  else if (e.key === '-') studio.distance = clamp(studio.distance * 1.08, 2.6, 12)
+    want.angle += move[0]
+    want.tilt = clamp(want.tilt + move[1], 0.02, 1.3)
+  } else if (e.key === '+' || e.key === '=') want.distance = clamp(want.distance * 0.9, 2.6, 12)
+  else if (e.key === '-') want.distance = clamp(want.distance * 1.1, 2.6, 12)
   wake()
 }
 new ResizeObserver(() => {
@@ -216,30 +249,45 @@ const judge = later(60, async () => {
     const found = await measure.latest('exponents', { state: state(), steps: most })
     if (!found || asked !== JSON.stringify(state())) return
     exponents = found
-    $('verdict').textContent = found.verdict
-    $('meaning').textContent = explain(found)
-    const top = Math.max(...found.exponents.map(Math.abs), 1e-9)
-    $('exponents').replaceChildren(
-      ...found.exponents.map((l) => {
-        const row = document.createElement('div')
-        row.className = 'exponent'
-        const bar = document.createElement('i')
-        // A square root keeps small exponents visible beside large ones.
-        const wide = Math.sqrt(Math.abs(l) / top) * 50
-        bar.style.setProperty('--wide', `${wide}%`)
-        bar.style.setProperty('--from', `${l < 0 ? 50 - wide : 50}%`)
-        bar.style.setProperty('--tone', l > 0 ? 'var(--accent)' : 'var(--soft)')
-        const number = document.createElement('span')
-        const text = l.toFixed(Math.abs(l) >= 10 ? 2 : 3)
-        number.textContent = Number(text) === 0 ? '0.000' : text.replace('-', '−')
-        row.append(bar, number)
-        return row
-      }),
-    )
-    facts()
+    resize($('readout'), () => {
+      cross($('verdict'), () => ($('verdict').textContent = found.verdict))
+      cross($('meaning'), () => ($('meaning').textContent = explain(found)))
+      bars(found.exponents)
+      facts()
+    })
     if (now.tab === 'twins') repaint()
+    wake()
   }
 })
+
+/** One bar for each exponent. Bars stay from one system to the next, and glide. */
+function bars(all) {
+  const box = $('exponents')
+  const top = Math.max(...all.map(Math.abs), 1e-9)
+  while (box.children.length > all.length) box.lastChild.remove()
+  all.forEach((l, i) => {
+    let row = box.children[i]
+    if (!row) {
+      row = document.createElement('div')
+      row.className = 'exponent'
+      row.append(document.createElement('i'), document.createElement('span'))
+      row.style.cssText = '--wide:0%;--from:50%;--tone:var(--soft)'
+      box.append(row)
+      // Lets the browser see the empty bar first, so that it can grow.
+      row.getBoundingClientRect()
+    }
+    // A square root keeps small exponents visible beside large ones.
+    const wide = Math.sqrt(Math.abs(l) / top) * 50
+    row.style.setProperty('--wide', `${wide}%`)
+    row.style.setProperty('--from', `${l < 0 ? 50 - wide : 50}%`)
+    row.style.setProperty('--tone', l > 0 ? 'var(--accent)' : 'var(--soft)')
+    const digits = Math.abs(l) >= 10 ? 2 : 3
+    count(row, l, (v) => {
+      const text = v.toFixed(digits)
+      row.lastChild.textContent = Number(text) === 0 ? '0.000' : text.replace('-', '−')
+    })
+  })
+}
 
 /** Numbers worth knowing about the run on screen. */
 function facts() {
@@ -247,20 +295,34 @@ function facts() {
   const points = now.shown[0]?.points.length / 3
   const sum = exponents?.exponents.reduce((a, b) => a + b, 0)
   const rows = [
-    ['Kaplan-Yorke dimension', exponents?.size ? exponents.size.toFixed(3) : '–'],
-    [about.map ? 'Area growth per step' : 'Volume growth rate', exponents?.exponents.length ? (Math.abs(sum) < 5e-4 ? '0' : sum.toFixed(3).replace('-', '−')) : '–'],
-    ...(about.map ? [] : [['Time step', String(now.step)]]),
-    [about.map ? 'Iterations' : 'Points on the orbit', points ? points.toLocaleString('en') : '–'],
+    ['Kaplan-Yorke dimension', exponents?.size || null, (v) => v.toFixed(3)],
+    [about.map ? 'Area growth per step' : 'Volume growth rate', exponents?.exponents.length ? sum : null, (v) => (Math.abs(v) < 5e-4 ? '0' : v.toFixed(3).replace('-', '−'))],
+    ...(about.map ? [] : [['Time step', now.step, String]]),
+    [about.map ? 'Iterations' : 'Points on the orbit', points || null, (v) => Math.round(v).toLocaleString('en')],
   ]
-  $('facts').replaceChildren(
-    ...rows.flatMap(([name, value]) => {
-      const dt = document.createElement('dt')
-      const dd = document.createElement('dd')
-      dt.textContent = name
-      dd.textContent = value
-      return [dt, dd]
-    }),
-  )
+  const box = $('facts')
+  const names = rows.map((r) => r[0]).join()
+  if (box.dataset.names !== names) {
+    cross(box, () => {
+      box.dataset.names = names
+      box.replaceChildren(
+        ...rows.flatMap(([name]) => {
+          const dt = document.createElement('dt')
+          dt.textContent = name
+          return [dt, document.createElement('dd')]
+        }),
+      )
+    })
+  }
+  rows.forEach(([, value, write], i) => {
+    const dd = box.children[i * 2 + 1]
+    // A step is a setting, not a measurement, so it does not count up.
+    if (write === String) dd.textContent = write(value)
+    else if (value === null) {
+      cancelAnimationFrame(dd.counting)
+      if (!dd.textContent) dd.textContent = '–'
+    } else count(dd, value, (v) => (dd.textContent = write(v)))
+  })
 }
 
 // The prints
@@ -270,15 +332,51 @@ const plane = { var: 0, value: 0, own: true }
 let crossings = null
 let sizes = null
 
+let waiting
+/** Draws a new print over the old one, which fades. */
+function onPaper(draw) {
+  clearTimeout(waiting)
+  print.soften()
+  draw()
+  mark()
+}
+
+/** Keeps the old print until the new one is ready, and says so if that takes long. */
+function expect() {
+  clearTimeout(waiting)
+  waiting = setTimeout(() => onPaper(() => print.say('Computing')), 500)
+}
+
+/** Puts the line at the current value of the parameter that is swept. */
+function mark() {
+  const line = $('marker')
+  const { area } = print
+  const at = now.params[sweep.param]
+  const on = now.tab === 'sweep' && area && at >= area.from && at <= area.to
+  line.classList.toggle('on', Boolean(on))
+  if (!on) return
+  line.style.height = `${$('print').clientHeight - 25 - area.top}px`
+  line.style.translate = `${area.left + ((at - area.from) / (area.to - area.from)) * (area.right - area.left)}px ${area.top}px`
+}
+
+function paintTwins() {
+  print.twins({ gaps: now.gaps, step: now.about.map ? 1 : now.step, rate: exponents?.exponents[0], name: now.about.map ? 'iterations' : 'time' })
+}
+
 function paintSweep() {
-  if (!now.about.params.length) return print.say('Add a param in Equations to sweep it')
+  if (!now.about.params.length) return onPaper(() => print.say('Add a param in Equations to sweep it'))
+  // Nothing has arrived yet. Leave the last print where it is.
+  if (!sweep.columns.some(Boolean)) return
+  clearTimeout(waiting)
+  if (sweep.turn) print.soften()
+  sweep.turn = false
   print.sweep({
     ...sweep,
     name: now.about.params[sweep.param].name,
     watch: now.about.vars[sweep.watch],
-    now: now.params[sweep.param],
     growth: true,
   })
+  mark()
 }
 
 function runSweep() {
@@ -293,6 +391,7 @@ function runSweep() {
   const columns = now.about.map ? 720 : 300
   const old = sweep.columns
   sweep.columns = new Array(columns).fill(null)
+  sweep.turn = true
   let count = 0
   sweeper.sweep(
     { state: state(), param, from, to, watch, columns, count: now.about.map ? 160 : 70, steps: now.about.map ? 3000 : 12000 },
@@ -338,7 +437,7 @@ async function runSection() {
     }
     crossings = { points: flat, across: about.vars[a], up: about.vars[b] }
   }
-  if (now.tab === 'section') print.section(crossings)
+  if (now.tab === 'section') onPaper(() => print.section(crossings))
 }
 
 async function runDimension() {
@@ -346,7 +445,7 @@ async function runDimension() {
   if (!found) return
   sizes = found
   if (now.tab !== 'dimension') return
-  print.dimension(found)
+  onPaper(() => print.dimension(found))
   caption()
 }
 
@@ -356,9 +455,8 @@ function repaint() {
   if (now.tab === 'sweep') paintSweep()
   if (now.tab === 'section' && crossings) print.section(crossings)
   if (now.tab === 'dimension' && sizes) print.dimension(sizes)
-  if (now.tab === 'twins' && now.gaps) {
-    print.twins({ gaps: now.gaps, step: now.about.map ? 1 : now.step, rate: exponents?.exponents[0], name: now.about.map ? 'iterations' : 'time' })
-  }
+  if (now.tab === 'twins' && now.gaps) paintTwins()
+  mark()
 }
 
 const develop = later(140, () => {
@@ -367,7 +465,8 @@ const develop = later(140, () => {
   if (now.tab === 'dimension') runDimension()
 })
 
-function caption() {
+const caption = () => cross($('caption'), writeCaption)
+function writeCaption() {
   const line = $('caption')
   line.replaceChildren()
   if (now.tab === 'sweep') {
@@ -395,7 +494,8 @@ function choice(label, names, value, change) {
   return select
 }
 
-function options() {
+const options = () => cross($('options'), fillOptions)
+function fillOptions() {
   const box = $('options')
   box.replaceChildren()
   const { about } = now
@@ -494,9 +594,9 @@ for (const button of $('print-tabs').children) {
     for (const b of $('print-tabs').children) b.ariaSelected = String(b === button)
     options()
     caption()
-    if (now.tab === 'section' && !crossings) print.say('Collecting crossings')
-    if (now.tab === 'dimension' && !sizes) print.say('Counting boxes')
-    repaint()
+    expect()
+    if (now.tab === 'sweep' || (now.tab === 'section' && crossings) || (now.tab === 'dimension' && sizes)) onPaper(repaint)
+    else mark()
     develop()
     if (twin !== (now.tab === 'twins')) redraw({ grow: now.tab === 'twins' })
   }
@@ -523,11 +623,13 @@ function fillBank() {
 }
 $('tab-params').onclick = () => {
   now.bank = 'params'
-  fillBank()
+  resize($('controls'), fillBank)
+  wake()
 }
 $('tab-start').onclick = () => {
   now.bank = 'start'
-  fillBank()
+  resize($('controls'), fillBank)
+  wake()
 }
 
 function setParam(i, value) {
@@ -545,7 +647,7 @@ function changed() {
   sizes = null
   redraw()
   judge()
-  if (now.tab === 'sweep') paintSweep()
+  mark()
   develop()
   remember()
   if (!$('editor').hidden && document.activeElement !== $('code')) refreshCode()
@@ -554,6 +656,7 @@ function changed() {
 // Colour and finish
 
 function paint(gel) {
+  glass.dissolve(0.6)
   now.gel = gel
   for (const p of now.shown.slice(0, 1)) p.stops = gel.stops
   studio.paint(gel.stops)
@@ -564,11 +667,19 @@ function paint(gel) {
   wake()
 }
 
+/** Changes the words in a button, and glides to the width they need. */
+function label(button, text) {
+  const words = button.querySelector('span')
+  resize(button, () => cross(words, () => (words.textContent = text)), 'width')
+}
+
 function setRoom(day) {
+  glass.dissolve(0.8)
+  print.soften()
   now.day = day
   document.body.dataset.tone = day ? 'day' : 'night'
   document.querySelector('meta[name=theme-color]').content = day ? '#ffffff' : '#000000'
-  $('tone').textContent = day ? 'Black room' : 'White room'
+  label($('tone'), day ? 'Black room' : 'White room')
   studio.day = glass.room = day ? 1 : 0
   print.day = day
   repaint()
@@ -610,6 +721,7 @@ radio(
   },
 )
 function finish(i) {
+  glass.dissolve(0.6)
   studio.finish = i
   for (const [k, b] of [...$('finishes').children].entries()) {
     b.ariaChecked = String(k === i)
@@ -631,8 +743,7 @@ $('again').onclick = () => redraw({ grow: true })
 function setMotion(on) {
   motion = on
   $('turn').ariaPressed = String(on)
-  $('turn').textContent = on ? 'Pause' : 'Turn'
-  if (!on) studio.head = -1
+  label($('turn'), on ? 'Pause' : 'Turn')
   wake()
 }
 $('turn').onclick = () => setMotion(!motion)
@@ -652,11 +763,9 @@ function put(id, source, about, given = {}) {
     step: about.step,
     gaps: null,
   })
-  $('name').textContent = $('title').textContent = about.name
-  $('about').textContent = about.about
+  label($('pick'), about.name)
   document.title = `${about.name}, Fractal lab`
   $('solver').value = about.solver
-  $('solver-box').hidden = about.map
   exponents = crossings = sizes = null
   const s = about.sweep ?? { param: 0, watch: 0, from: about.params[0]?.from ?? 0, to: about.params[0]?.to ?? 1 }
   Object.assign(sweep, s, { home: [s.from, s.to], columns: [], key: '', select: null })
@@ -665,21 +774,34 @@ function put(id, source, about, given = {}) {
     value: about.section?.value ?? 0,
     own: Boolean(about.section),
   })
-  fillBank()
+  resize($('controls'), () => {
+    cross($('title'), () => ($('title').textContent = about.name))
+    cross($('about'), () => ($('about').textContent = about.about))
+    $('solver-box').hidden = about.map
+    fillBank()
+  })
   options()
   caption()
+  expect()
   wake()
+}
+
+/** Turns to the best side of a system the short way round. */
+function aim(angle, tilt) {
+  const turn = Math.PI * 2
+  want.angle = angle + Math.round((studio.angle - angle) / turn) * turn
+  want.tilt = tilt
+  spin = sway = 0
+  if (!now.shown.length) Object.assign(studio, want)
 }
 
 async function choose(id, given = {}, gel = now.gel) {
   const system = systems.find((s) => s.id === id) ?? systems[0]
   put(system.id, system.source, system, given)
-  ;[studio.angle, studio.tilt] = pose(system.id)
-  sway = 0
+  aim(...pose(system.id))
   paint(gel)
   if (!$('editor').hidden) refreshCode()
   judge()
-  print.say('Computing')
   develop()
   remember()
   await redraw({ grow: true, jump: true })
@@ -716,7 +838,7 @@ function openEditor(on) {
   wake()
   if (on) {
     refreshCode()
-    code.focus()
+    code.focus({ preventScroll: true })
   } else $('edit').focus()
 }
 $('edit').onclick = () => openEditor($('editor').hidden)

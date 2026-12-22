@@ -1,5 +1,6 @@
 // Measurements, drawn with thin lines on whatever lies behind them.
 
+import { calm } from './ease.js'
 import { clamp } from './math.js'
 
 const NIGHT = { ink: '#ffffff', soft: 'rgb(255 255 255 / 0.62)', faint: 'rgb(255 255 255 / 0.10)', dot: 255, accent: '#ff5a7a', quiet: 'rgb(255 255 255 / 0.34)' }
@@ -21,14 +22,43 @@ function ticks(from, to, count) {
 const short = (v) => (Math.abs(v) >= 1e4 || (v !== 0 && Math.abs(v) < 1e-4) ? v.toExponential(0) : String(v))
 
 export class Print {
-  constructor(canvas) {
+  /** @param {HTMLCanvasElement} past Lies over `canvas`, and holds the last print while it fades. */
+  constructor(canvas, past) {
     this.canvas = canvas
+    this.past = past
     this.g = canvas.getContext('2d', { willReadFrequently: true })
     this.look = NIGHT
   }
 
   set day(on) {
     this.look = on ? DAY : NIGHT
+  }
+
+  /** Call before drawing something new. What is on the paper now then fades into it. */
+  soften() {
+    const { canvas, past } = this
+    if (calm || !canvas.width) return
+    const old = Number(getComputedStyle(past).opacity)
+    const shown = Number(getComputedStyle(canvas).opacity)
+    const g = past.getContext('2d')
+    if (past.width !== canvas.width || past.height !== canvas.height) {
+      past.width = canvas.width
+      past.height = canvas.height
+    } else {
+      // Keep what is left of an earlier fade.
+      g.globalCompositeOperation = 'destination-in'
+      g.fillStyle = `rgb(0 0 0 / ${old})`
+      g.fillRect(0, 0, past.width, past.height)
+      g.globalCompositeOperation = 'source-over'
+    }
+    g.globalAlpha = shown
+    g.drawImage(canvas, 0, 0)
+    g.globalAlpha = 1
+    for (const a of this.fades ?? []) a.cancel()
+    this.fades = [
+      past.animate({ opacity: [1, 0] }, { duration: 420, easing: 'ease' }),
+      canvas.animate({ opacity: [0, 1] }, { duration: 420, easing: 'ease-out' }),
+    ]
   }
 
   /** Clears the paper and returns its size in CSS pixels. */
@@ -86,6 +116,7 @@ export class Print {
 
   say(text) {
     const { w, h } = this.begin()
+    this.area = null
     this.g.fillStyle = this.look.soft
     this.g.textAlign = 'center'
     this.g.textBaseline = 'middle'
@@ -114,7 +145,7 @@ export class Print {
   }
 
   /** Bifurcation diagram above, largest exponent below. */
-  sweep({ columns, from, to, name, watch, now, growth, select }) {
+  sweep({ columns, from, to, name, watch, growth, select }) {
     const { w, h } = this.begin()
     const found = columns.filter(Boolean)
     const strip = growth && h > 150 ? 42 : 0
@@ -131,9 +162,11 @@ export class Print {
     const points = []
     for (const c of found) {
       const at = x(from + ((to - from) * c.i) / (columns.length - 1))
-      for (const v of c.values) {
-        if (v >= low - pad && v <= high + pad) points.push(at + (Math.random() - 0.5) * wide, y(v))
-      }
+      c.values.forEach((v, n) => {
+        // Scattered sideways, but always in the same way, so that a new drawing does not flicker.
+        const aside = (((c.i * 73856093) ^ (n * 19349663)) & 1023) / 1024 - 0.5
+        if (v >= low - pad && v <= high + pad) points.push(at + aside * wide, y(v))
+      })
     }
     this.dots(points, 1, 0.34)
 
@@ -167,14 +200,6 @@ export class Print {
     if (select) {
       g.fillStyle = this.look.faint
       g.fillRect(x(select[0]), plot.top, x(select[1]) - x(select[0]), h - 25 - plot.top)
-    }
-    if (now >= from && now <= to) {
-      const at = x(now)
-      g.fillStyle = this.look.accent
-      g.fillRect(at - 0.75, plot.top, 1.5, h - 25 - plot.top)
-      g.beginPath()
-      g.arc(at, plot.top, 4, 0, Math.PI * 2)
-      g.fill()
     }
   }
 
