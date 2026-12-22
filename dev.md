@@ -27,7 +27,7 @@ This file is the working plan. Tasks are ticked as they are finished.
 | Lab | Plain HTML, CSS and JavaScript | No build step, embedded in the binary |
 | 3D | WebGL 2, own renderer in `lab/studio.js` | Full control of light and shadow, shared by lab and site |
 | Glass | WebGL 2, own compositor in `lab/glass.js` | Refracts the real page, which CSS filters cannot do in every browser |
-| Landing page | React, Vite, Motion, Lenis | Static output, scroll-driven story |
+| Landing page | React, Vite, Motion, Lenis | Static output, animated page |
 | Type | Geist | The typeface of the Ksan Relay site |
 | Hosting | Vercel | Static files at `fractal.ksanrelay.in`, lab at `/lab` |
 
@@ -160,7 +160,7 @@ v0.1.0.
 - [x] Glass sliders, tabs and buttons that move like liquid
 - [x] Black room, white room, floor ring, reflection and cutting plane
 - [x] New lab interface with more figures in the readout
-- [x] Opening scene that measures one orbit in four steps
+- [x] Opening scene on one screen, with four measurements that play on a click
 - [x] Words and pictures of the landing page drawn on the glass canvas
 - [x] Magnifying lens for the bifurcation diagram and the gallery
 - [x] Slower scrolling
