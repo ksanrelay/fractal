@@ -144,9 +144,9 @@ Goal: show what chaos is in one scroll, then hand over the lab.
 
 Goal: publish v0.1.0.
 
-- [ ] README and language guide
-- [ ] Continuous integration: format, lint, tests, WebAssembly build
-- [ ] Release workflow with macOS, Linux and Windows binaries
+- [x] README and language guide
+- [x] Continuous integration: format, lint, tests, WebAssembly build
+- [x] Release workflow with macOS, Linux and Windows binaries
 - [ ] Tag `v0.1.0` and publish the release
 
 ## Progress
