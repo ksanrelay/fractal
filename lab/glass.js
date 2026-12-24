@@ -11,7 +11,6 @@
 //   data-slide                           a slider made of a groove and a glass thumb
 //   data-liquid                          a moving rose surface, for the landing page
 //   data-lens                            a place where the orb at the pointer grows and magnifies
-//   data-bar                             a canvas in a `nav`, for pages that scroll by touch
 //   data-ink                             words and pictures that glass may bend (see `ink.js`
 //                                        of the site)
 
@@ -51,125 +50,18 @@ class Spring {
   }
 }
 
-/** Draws flat shapes, placed in CSS pixels of the window. */
-class Pen {
-  ratio = 1
-  /** How far the top of the picture lies above the top of the window. */
-  lead = 0
-  /** Size of the whole picture in its own pixels. */
-  view = { w: 1, h: 1 }
-
-  constructor(gl, skins) {
-    this.gl = gl
-    this.programs = Object.fromEntries(Object.entries(skins).map(([k, skin]) => [k, program(gl, shaders.FLAT, skin)]))
-    this.quad = gl.createVertexArray()
-    gl.bindVertexArray(this.quad)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])))
-    attribute(gl, 0, 2, 0, 0)
-    gl.bindVertexArray(null)
-  }
-
-  /** Prepares a program to cover one box. */
-  use(name, { x, y, w, h }, spread = 1) {
-    const { gl, ratio, view, lead } = this
-    const p = this.programs[name]
-    gl.useProgram(p.id)
-    gl.bindVertexArray(this.quad)
-    gl.uniform2f(p.at('uView'), view.w, view.h)
-    gl.uniform4f(p.at('uBox'), (x + w / 2) * ratio, (y + lead + h / 2) * ratio, (w / 2) * ratio, (h / 2) * ratio)
-    gl.uniform1f(p.at('uSpread'), spread * ratio)
-    return p
-  }
-
-  cover() {
-    this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4)
-  }
-
-  /** One piece of glass that bends the texture `from`. */
-  lens(part, from, show = part.show ?? 1) {
-    const { gl, ratio } = this
-    const { box, look, tone } = part
-    const small = Math.min(box.w, box.h) / 2
-    const bevel = Math.min(look.bevel, small)
-    const p = this.use('glass', box, tone ? bevel * 3 : 1)
-    gl.uniform1f(p.at('uRound'), Math.min(box.round, small) * ratio)
-    gl.uniform1f(p.at('uBevel'), bevel * ratio)
-    gl.uniform1f(p.at('uDepth'), look.depth * ratio)
-    gl.uniform1f(p.at('uBlur'), look.blur && Math.max(0, look.blur + Math.log2(ratio) - 1))
-    gl.uniform1f(p.at('uZoom'), look.zoom ?? 1)
-    const tint = look.layer === 1 ? mix(look.tint, Math.max(look.tint, 0.7), tone) : look.tint
-    const body = look.milk ? 1 : mix(0.075, 1, tone)
-    gl.uniform4f(p.at('uTint'), body, body, body, tint)
-    gl.uniform1f(p.at('uLift'), mix(1, 0.4, tone) * part.lift.value)
-    gl.uniform1f(p.at('uShade'), 0.15 * tone)
-    gl.uniform1f(p.at('uShow'), show)
-    gl.uniform1f(p.at('uRim'), look.rim)
-    texture(gl, p.at('uBack'), 0, from)
-    this.cover()
-  }
-}
-
-/**
- * The bar of a page that scrolls by itself. It stays in place while the page moves, so it
- * has a small canvas of its own, and bends a copy of the large picture.
- */
-class Strip extends Pen {
-  constructor(canvas) {
-    const gl = canvas.getContext('webgl2', { antialias: false })
-    if (!gl) throw new Error('This browser does not support WebGL 2.')
-    super(gl, { glass: shaders.GLASS })
-    this.canvas = canvas
-    this.back = gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D, this.back)
-    smooth(gl, gl.LINEAR_MIPMAP_LINEAR)
-  }
-
-  /** Copies the large picture. It must have been drawn in this same frame. */
-  take(page) {
-    const { gl } = this
-    this.ratio = page.ratio
-    this.view = page.view
-    gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D, this.back)
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, page.canvas)
-    gl.generateMipmap(gl.TEXTURE_2D)
-  }
-
-  draw(part, lead) {
-    const { gl, canvas, ratio, view } = this
-    const r = canvas.getBoundingClientRect()
-    const w = Math.round(r.width * ratio)
-    const h = Math.round(r.height * ratio)
-    if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h })
-    // Whole pixels, or the edge of the bar would shimmer while the page moves.
-    this.lead = Math.round(lead * ratio) / ratio
-    // The large picture is laid out in full, and this canvas shows the part behind the bar.
-    gl.viewport(-Math.round(r.left * ratio), Math.round((r.top + this.lead) * ratio) + h - view.h, view.w, view.h)
-    gl.clearColor(0, 0, 0, 0)
-    gl.clear(gl.COLOR_BUFFER_BIT)
-    // The page fades the canvas together with the bar.
-    this.lens(part, this.back, 1)
-  }
-}
-
-export class Glass extends Pen {
+export class Glass {
   /**
-   * @param {HTMLCanvasElement} canvas Fills the window, behind the page. See also `#roam`.
+   * @param {HTMLCanvasElement} canvas Fills the window, behind the page.
    * @param {{ orb?: boolean }} options `orb` puts a drop of glass at the pointer.
    */
   constructor(canvas, { orb = false } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
     if (!gl) throw new Error('This browser does not support WebGL 2.')
-    super(gl, {
-      glass: shaders.GLASS,
-      track: shaders.TRACK_SKIN,
-      liquid: shaders.LIQUID_SKIN,
-      fill: shaders.FILL_SKIN,
-      ink: shaders.INK_SKIN,
-    })
     this.canvas = canvas
-    this.sharp = 2
+    this.gl = gl
+    /** How far the top of the canvas lies above the top of the window. */
+    this.lead = 0
     this.time = 0
     this.calm = matchMedia('(prefers-reduced-motion: reduce)')
     this.pointer = { x: -1e4, y: -1e4 }
@@ -183,11 +75,25 @@ export class Glass extends Pen {
     /** Draws words and pictures with `draw()`. Set by the page if it needs them. */
     this.ink = null
     this.parts = new Map()
+    this.programs = Object.fromEntries(
+      Object.entries({
+        glass: shaders.GLASS,
+        track: shaders.TRACK_SKIN,
+        liquid: shaders.LIQUID_SKIN,
+        fill: shaders.FILL_SKIN,
+        ink: shaders.INK_SKIN,
+      }).map(([k, skin]) => [k, program(gl, shaders.FLAT, skin)]),
+    )
     this.copy = program(gl, shaders.SCREEN, shaders.COPY)
+    this.quad = gl.createVertexArray()
+    gl.bindVertexArray(this.quad)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer(gl, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])))
+    attribute(gl, 0, 2, 0, 0)
+    gl.bindVertexArray(null)
     this.bare = gl.createVertexArray()
-    this.#roam()
 
     this.listen = new AbortController()
+    this.#roam()
     const { signal } = this.listen
     this.orb = orb ? new Orb() : null
     addEventListener('pointermove', (e) => {
@@ -206,25 +112,19 @@ export class Glass extends Pen {
 
   /**
    * A finger moves the page without waiting for scripts, so a canvas that stays in the window
-   * would always trail behind the words. Where the main pointer is a finger, the canvas lies
+   * would always trail behind the page. Where the main pointer is a finger, the canvas lies
    * in the page and moves with it. It is taller than the window, and is drawn again only when
    * the window comes near its edge.
    */
   #roam() {
     this.roams = matchMedia('(pointer: coarse)').matches
-    const bar = document.querySelector('canvas[data-bar]')
-    if (this.roams && bar) {
-      try {
-        this.strip = new Strip(bar)
-      } catch {
-        // Without a second canvas the bar needs the large one to stay in the window.
-        this.roams = false
-      }
-    }
     document.documentElement.classList.toggle('roams', this.roams)
+    // A canvas twice as tall has to make do with fewer pixels.
+    this.sharp = this.roams ? 1.5 : 2
     this.spot = 0
-    this.canvas.style.top = ''
     this.last = { y: scrollY, down: true, time: -1e4 }
+    // Leave the graphics chip to the page from the moment a finger lands.
+    if (this.roams) addEventListener('touchstart', () => (this.last.time = performance.now()), { passive: true, signal: this.listen.signal })
   }
 
   /** Call once before each frame. Returns true if the canvas moved and has to be drawn now. */
@@ -255,25 +155,8 @@ export class Glass extends Pen {
   }
 
   /** Whether a rectangle of the window lies on the canvas. */
-  sees({ top, bottom }, margin = 0) {
-    return bottom + this.lead > -margin && top + this.lead < this.canvas.clientHeight + margin
-  }
-
-  /** Keeps the bar up to date while the page moves under it. Call after each frame. */
-  trail(dt) {
-    const { strip, drawn } = this
-    this.drawn = false
-    if (!strip) return
-    if (drawn) strip.take(this)
-    const part = [...this.parts.values()].find((p) => p.kind?.layer === 3)
-    if (!part || strip.view.w < 2) return
-    const { tone } = part.el.dataset
-    if (!drawn && strip.at === this.lead && strip.tone === tone && !part.busy) return
-    part.update(dt, this)
-    if (!part.seen) return
-    strip.draw(part, this.lead)
-    strip.at = this.lead
-    strip.tone = tone
+  #sees({ top, bottom }) {
+    return bottom + this.lead > -60 && top + this.lead < this.canvas.clientHeight + 60
   }
 
   /** Keeps a list of the marked elements, so that a frame does not have to search. */
@@ -300,10 +183,7 @@ export class Glass extends Pen {
   /** Whether something is still in motion and needs another frame. */
   get busy() {
     if (this.fading || this.orb?.busy) return true
-    for (const p of this.parts.values()) {
-      if (p.kind?.layer === 3 && this.strip) continue
-      if (p.busy || (p.liquid && p.shown && p.el.dataset.liquid === 'fade' && !this.calm.matches)) return true
-    }
+    for (const p of this.parts.values()) if (p.busy || (p.liquid && p.seen && p.el.dataset.liquid === 'fade' && !this.calm.matches)) return true
     return false
   }
 
@@ -316,7 +196,6 @@ export class Glass extends Pen {
     if (canvas.width === w && canvas.height === h && this.under) return
     canvas.width = w
     canvas.height = h
-    this.view = { w, h }
     for (const old of [this.under, this.over, this.top, this.past]) {
       if (old) {
         gl.deleteFramebuffer(old.frame)
@@ -331,8 +210,8 @@ export class Glass extends Pen {
     this.fading = 0
     this.under = layer(gl, w, h)
     this.over = layer(gl, w, h)
-    this.top = this.orb ? layer(gl, w, h) : null
-    this.raw = soft(gl, w, h, this.roams ? 2 : 4)
+    this.top = layer(gl, w, h)
+    this.raw = soft(gl, w, h)
   }
 
   /**
@@ -370,11 +249,9 @@ export class Glass extends Pen {
     if (!this.calm.matches) this.time += dt
     this.#size()
     const { width: w, height: h } = this.canvas
-    for (const p of this.parts.values()) p.update(dt, this)
+    for (const p of this.parts.values()) p.update(dt, this.pointer, (r) => this.#sees(r))
     this.orb?.update(dt, this.pointer, this.calm.matches)
-    const parts = [...this.parts.values()].filter((p) => p.seen && !(p.kind?.layer === 3 && this.strip))
-    const { orb } = this
-    this.drawn = true
+    const parts = [...this.parts.values()].filter((p) => p.seen)
 
     // Under the glass: rooms, liquids, words.
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.raw.frame)
@@ -390,37 +267,34 @@ export class Glass extends Pen {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.raw.frame)
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.under.frame)
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST)
-    if (orb?.seen || parts.some((p) => p.kind || p.slide || p.drop)) this.#levels(this.under)
+    this.#levels(this.under)
 
-    // Panels, and the grooves and fills that lie on them. Often there are none.
-    let back = this.under
-    if (parts.some((p) => p.kind?.layer === 1 || p.slide || (p.liquid && p.inside))) {
-      back = this.over
-      this.#flat(back.frame)
-      this.#paste(this.under)
-      for (const p of parts) if (p.kind?.layer === 1) this.lens(p, this.under.color)
-      for (const p of parts) {
-        if (p.liquid && p.inside) this.#liquid(p)
-        if (p.slide) this.#groove(p)
-      }
-      this.#levels(back)
+    // Panels, and the grooves and fills that lie on them.
+    this.#flat(this.over.frame)
+    this.#paste(this.under)
+    for (const p of parts) if (p.kind?.layer === 1) this.#glass(p, this.under)
+    for (const p of parts) {
+      if (p.liquid && p.inside) this.#liquid(p)
+      if (p.slide) this.#groove(p)
     }
+    this.#levels(this.over)
 
     // Controls and drops. The orb needs a copy of them to look through.
+    const { orb } = this
     this.#flat(orb?.seen ? this.top.frame : null)
-    this.#paste(back)
+    this.#paste(this.over)
     for (const p of parts) {
-      if (p.kind?.layer === 2) this.lens(p, back.color)
-      if (p.slide || p.drop) this.lens(p, back.color)
+      if (p.kind?.layer === 2) this.#glass(p, this.over)
+      if (p.slide || p.drop) this.#glass(p, this.over)
     }
     // A bar that stays in place while the page moves under it.
-    for (const p of parts) if (p.kind?.layer === 3) this.lens(p, back.color)
+    for (const p of parts) if (p.kind?.layer === 3) this.#glass(p, this.over)
 
     if (orb?.seen) {
       this.#levels(this.top)
       this.#flat(null)
       this.#paste(this.top)
-      this.lens(orb, this.top.color)
+      this.#glass(orb, this.top)
     }
     gl.disable(gl.BLEND)
   }
@@ -452,10 +326,48 @@ export class Glass extends Pen {
     gl.enable(gl.BLEND)
   }
 
+  /** Prepares a program to cover one box, given in CSS pixels. */
+  use(name, { x, y, w, h }, spread = 1) {
+    const { gl, ratio } = this
+    const p = this.programs[name]
+    gl.useProgram(p.id)
+    gl.bindVertexArray(this.quad)
+    gl.uniform2f(p.at('uView'), this.canvas.width, this.canvas.height)
+    gl.uniform4f(p.at('uBox'), (x + w / 2) * ratio, (y + this.lead + h / 2) * ratio, (w / 2) * ratio, (h / 2) * ratio)
+    gl.uniform1f(p.at('uSpread'), spread * ratio)
+    return p
+  }
+
+  cover() {
+    this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4)
+  }
+
   /** A plain rectangle, such as the white of a section. */
   fill(box, [r, g, b], a = 1) {
     const p = this.use('fill', box, 0)
     this.gl.uniform4f(p.at('uTint'), r, g, b, a)
+    this.cover()
+  }
+
+  #glass(part, from) {
+    const { gl, ratio } = this
+    const { box, look, tone } = part
+    const small = Math.min(box.w, box.h) / 2
+    const bevel = Math.min(look.bevel, small)
+    const p = this.use('glass', box, tone ? bevel * 3 : 1)
+    gl.uniform1f(p.at('uRound'), Math.min(box.round, small) * ratio)
+    gl.uniform1f(p.at('uBevel'), bevel * ratio)
+    gl.uniform1f(p.at('uDepth'), look.depth * ratio)
+    gl.uniform1f(p.at('uBlur'), look.blur && Math.max(0, look.blur + Math.log2(ratio) - 1))
+    gl.uniform1f(p.at('uZoom'), look.zoom ?? 1)
+    const tint = look.layer === 1 ? mix(look.tint, Math.max(look.tint, 0.7), tone) : look.tint
+    const body = look.milk ? 1 : mix(0.075, 1, tone)
+    gl.uniform4f(p.at('uTint'), body, body, body, tint)
+    gl.uniform1f(p.at('uLift'), mix(1, 0.4, tone) * part.lift.value)
+    gl.uniform1f(p.at('uShade'), 0.15 * tone)
+    gl.uniform1f(p.at('uShow'), part.show ?? 1)
+    gl.uniform1f(p.at('uRim'), look.rim)
+    texture(gl, p.at('uBack'), 0, from.color)
     this.cover()
   }
 
@@ -561,15 +473,12 @@ class Part {
     return this.seen && (this.changing || this.lift.moving || Object.values(this.springs ?? {}).some((s) => s.moving))
   }
 
-  update(dt, glass) {
+  update(dt, pointer, sees) {
     const { el, box } = this
-    const { pointer } = glass
     const r = el.getBoundingClientRect()
     this.seen =
-      r.width > 0 && glass.sees(r, 60) && r.right > -60 && r.left < innerWidth + 60 &&
+      r.width > 0 && sees(r) && r.right > -60 && r.left < innerWidth + 60 &&
       this.style.visibility !== 'hidden'
-    /** In the window itself, and not only on the canvas. */
-    this.shown = this.seen && r.bottom > 0 && r.top < innerHeight
     if (!this.seen) return
     const show = this.around.reduce((all, s) => all * s.opacity, 1)
     const room = el.closest('[data-tone]')?.dataset.tone === 'day' ? 1 : 0
@@ -664,10 +573,10 @@ function layer(gl, w, h) {
 }
 
 /** A target with smooth edges and depth. */
-function soft(gl, w, h, most) {
+function soft(gl, w, h) {
   const frame = gl.createFramebuffer()
   gl.bindFramebuffer(gl.FRAMEBUFFER, frame)
-  const samples = Math.min(most, gl.getParameter(gl.MAX_SAMPLES))
+  const samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES))
   const parts = [
     [gl.RGBA8, gl.COLOR_ATTACHMENT0],
     [gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT],

@@ -15,7 +15,7 @@ export default function Gallery() {
         {SYSTEMS.map(({ id, name, line }) => (
           <li key={id}>
             <a href={`${LAB}#${id}?room=white`}>
-              <img src={`/systems/${id}.webp`} alt="" width="720" height="540" loading="lazy" data-ink data-lens />
+              <img src={`/systems/${id}.webp`} alt="" width="720" height="540" loading="lazy" decoding="async" data-ink data-lens />
               <strong data-ink>{name}</strong>
               <span data-ink>{line}</span>
             </a>

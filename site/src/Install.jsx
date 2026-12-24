@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Liquid from './Liquid.jsx'
 import { LAB, RELEASES } from './links.js'
 
 const COMMAND = 'cargo install --git https://github.com/ksanrelay/fractal'
@@ -21,7 +22,7 @@ export default function Install() {
   }
   return (
     <section className="install" id="install" data-tone="night">
-      <div className="light" data-liquid="fade" aria-hidden="true" />
+      <Liquid />
       <div className="install-panel under-nav" data-glass="panel">
         <header>
           <h2>Run it locally</h2>

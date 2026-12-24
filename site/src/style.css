@@ -21,6 +21,9 @@
   --line: rgb(255 255 255 / 0.15);
   --field: rgb(255 255 255 / 0.08);
   --ground: #000;
+  --sheet: rgb(20 20 21 / 0.94);
+  --rim: rgb(255 255 255 / 0.13);
+  --cast: 0 0 transparent;
   --accent: #ff8aa0;
   --bad: #ffb84d;
 }
@@ -30,6 +33,9 @@
   --line: rgb(0 0 0 / 0.14);
   --field: rgb(0 0 0 / 0.055);
   --ground: #fff;
+  --sheet: #fff;
+  --rim: rgb(0 0 0 / 0.05);
+  --cast: 0 1px 9px rgb(0 0 0 / 0.17);
   --accent: #cf1f4b;
   --bad: #8a5200;
 }
@@ -42,16 +48,18 @@ button { border: 0; padding: 0; background: none; cursor: pointer; }
 ul { list-style: none; padding: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 html:not(.glass-on) section { background: var(--ground); }
-html:not(.glass-on) [data-glass='panel'], html:not(.glass-on) [data-glass='nav'] { background: var(--ground); box-shadow: 0 0 0 1px var(--line); }
+
+/* Without the glass canvas, as on every phone and tablet, surfaces are solid with a lit rim. */
+html:not(.glass-on) { scroll-behavior: smooth; }
+html:not(.glass-on) [data-glass] { background: var(--sheet); box-shadow: inset 0 0 0 1px var(--rim), inset 0 1px 0 var(--rim), var(--cast); }
+html:not(.glass-on) .nav { --sheet: #141415; }
+html:not(.glass-on) .nav[data-tone='day'] { --sheet: #fff; }
+html:not(.glass-on) .stage { display: none; }
 .glass-on [data-ink] { -webkit-text-fill-color: transparent; }
 .glass-on img[data-ink], .glass-on canvas[data-ink] { opacity: 0; }
 
 .stage { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
-.roams { scroll-behavior: smooth; }
-.roams body { position: relative; }
-/* Where a finger scrolls, the canvas lies in the page. `glass.js` moves it along. */
-.roams .stage { position: absolute; inset: 0 auto auto 0; height: 200vh; height: 200lvh; max-height: 100%; }
-.light { position: absolute; inset: 0; pointer-events: none; }
+.light { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 h1, h2 { font-weight: 550; letter-spacing: -0.04em; line-height: 1.02; text-wrap: balance; }
 h2 { font-size: clamp(34px, 4.4vw, 68px); }
@@ -90,8 +98,6 @@ code, pre { font-family: var(--code); }
   border-radius: 30px;
   transition: color 0.3s, opacity 0.35s, visibility 0.35s;
 }
-.nav canvas { display: none; }
-.roams .nav canvas { display: block; position: absolute; z-index: -1; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); pointer-events: none; }
 .nav.away { opacity: 0; visibility: hidden; }
 .nav a { text-decoration: none; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .nav .brand { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 600; letter-spacing: -0.025em; }
@@ -111,6 +117,15 @@ code, pre { font-family: var(--code); }
   width: min(620px, calc(100% - var(--edge) * 2));
 }
 .pitch.away { visibility: hidden; }
+.portrait > img {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+  /* As wide as the window, unless the words below need the room. */
+  width: min(100% - 16px, (100svh - 284px) * 0.8389);
+  height: auto;
+}
 .hero > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .zoom-tools { position: absolute; right: var(--edge); bottom: clamp(36px, 7vh, 72px); display: flex; align-items: center; gap: 10px; }
 .zoom-tools p { height: 46px; padding: 0 20px; border-radius: 23px; line-height: 46px; font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -139,6 +154,8 @@ code, pre { font-family: var(--code); }
 .write-panel .state { min-height: 1.5em; font-size: 15px; }
 .write-panel .bad { color: var(--bad); font-weight: 550; }
 .write-panel .actions { color: var(--ink); }
+
+.orbit { position: absolute; inset: 0 0 auto; width: 100%; height: 62vh; }
 
 /* Install */
 
@@ -220,7 +237,7 @@ code, pre { font-family: var(--code); }
 }
 @media (prefers-reduced-motion: reduce) {
   .solid, .nav { transition: none; }
-  .roams { scroll-behavior: auto; }
+  html:not(.glass-on) { scroll-behavior: auto; }
 }
 
 @media (max-width: 389px) {

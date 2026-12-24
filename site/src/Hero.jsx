@@ -1,15 +1,13 @@
 import { animate } from 'motion'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Client } from '@lab/client.js'
 import logistic from '../../systems/logistic.fractal?raw'
 import { paint } from './bifurcation.js'
 import { calm, useGlass } from './glass.jsx'
 import { LAB } from './links.js'
 
-// The range leaves an empty corner for the words: at the lower left on a wide screen, and
-// below the whole diagram on a phone.
+// The range leaves an empty corner for the words, at the lower left.
 const WIDE = { x0: 2.5, x1: 4, y0: -0.22, y1: 1.06 }
-const TALL = { x0: 2.8, x1: 4, y0: -0.98, y1: 1.16 }
 /** The two closer views. Each holds a small copy of the whole picture. */
 const CLOSER = [
   { x0: 3.825, x1: 3.865, y0: 0.44, y1: 0.56 },
@@ -64,7 +62,42 @@ function show(canvas, pictures, view) {
   g.globalAlpha = 1
 }
 
+const narrow = matchMedia('(max-width: 760px)')
+
+/** A diagram needs width. A phone gets one picture made for its shape. */
 export default function Hero() {
+  const small = useSyncExternalStore(
+    (tell) => {
+      narrow.addEventListener('change', tell)
+      return () => narrow.removeEventListener('change', tell)
+    },
+    () => narrow.matches,
+  )
+  return small ? <Portrait /> : <Diagram />
+}
+
+/** One billion steps of the Clifford map with the values it has in the lab, turned upright. */
+function Portrait() {
+  return (
+    <section className="hero portrait" data-tone="night">
+      <img src="/hero.webp" width="1140" height="1359" alt="The Clifford map: thin folded veils of rose light." data-ink />
+      <div className="pitch">
+        <h1 data-ink>Find where order ends</h1>
+        <p data-ink>An open-source laboratory for chaos. This is two equations, repeated a billion times.</p>
+        <div className="actions under-nav">
+          <a className="solid" href={LAB}>
+            Open the lab
+          </a>
+          <a className="button" data-glass="button" href={`${LAB}#clifford`}>
+            Explore this shape
+          </a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Diagram() {
   const canvas = useRef(null)
   const glass = useGlass()
   const shown = useRef(null)
@@ -139,8 +172,6 @@ export default function Hero() {
       if (!width || (c.width === width && c.height === height)) return false
       c.width = width
       c.height = height
-      const home = c.clientWidth > 760 ? WIDE : TALL
-      if (home !== pictures[0].range) pictures[0] = { range: home }
       return true
     }
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LAB, REPO } from './links.js'
 import Mark from './Mark.jsx'
+import { touch } from './rest.js'
 
 export default function Nav() {
   const [tone, setTone] = useState('night')
@@ -15,9 +16,9 @@ export default function Nav() {
       setTone(under?.dataset.tone ?? 'night')
       // The footer has its own links, so the bar leaves it alone.
       setAway(document.querySelector('.footer-top').getBoundingClientRect().top < 90)
-      // Fields cannot be drawn on the canvas, so they are cut off where the bar begins. On a
-      // phone the bar has its own canvas, which covers them.
-      if (document.documentElement.classList.contains('roams')) return
+      // Fields cannot be drawn on the canvas, so they are cut off where the bar begins.
+      // On a phone the bar is solid and covers them.
+      if (touch) return
       for (const el of document.querySelectorAll('.under-nav')) {
         const hidden = Math.max(0, 76 - el.getBoundingClientRect().top)
         el.style.clipPath = hidden ? `inset(${hidden}px 0 0 0)` : ''
@@ -33,7 +34,6 @@ export default function Nav() {
   }, [])
   return (
     <nav className={away ? 'nav away' : 'nav'} aria-label="Main" data-tone={tone} data-glass="nav">
-      <canvas data-bar aria-hidden="true" />
       <a className="brand" href="#top">
         <Mark />
         Fractal

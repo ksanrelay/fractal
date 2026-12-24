@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Client } from '@lab/client.js'
 import { find } from '@lab/gels.js'
-import { calm, useGlass, useStudio } from './glass.jsx'
+import { calm, useStudio } from './glass.jsx'
 import { GUIDE, LAB } from './links.js'
+import { touch } from './rest.js'
 
 const FIRST = `name My system
 
@@ -25,7 +26,6 @@ const pack = (text) =>
 
 export default function Write() {
   const room = useRef(null)
-  const glass = useGlass()
   const [text, setText] = useState(FIRST)
   const [state, setState] = useState({ good: true, text: 'Edit a number to see the orbit change.' })
   const [client, setClient] = useState(null)
@@ -35,8 +35,9 @@ export default function Write() {
       s.head = ((s.head < 0 ? 0 : s.head) + dt * 0.03) % 1.03
     }
     const wide = box.width > 900
-    s.shift = wide ? [0.38, 0] : [0, 0.52]
-    s.distance = wide ? 7.2 : 13
+    // On a phone the orbit has a canvas to itself, above the panel.
+    s.shift = touch ? [0, 0] : wide ? [0.38, 0] : [0, 0.52]
+    s.distance = touch || wide ? 7.2 : 13
     return !calm()
   })
 
@@ -56,14 +57,14 @@ export default function Write() {
         setState({ good: false, text: `Line ${about.line}: ${about.message}.` })
         return
       }
-      const points = await client.ask('path', { state: { source: text }, most: 40000, nudge: 0, settle: true })
+      const points = await client.ask('path', { state: { source: text }, most: touch ? 12000 : 40000, nudge: 0, settle: true })
       if (!current) return
       if (points.length < 6) {
         setState({ good: false, text: 'This orbit flies away at once. Try smaller numbers.' })
         return
       }
       studio.show([{ points, stops: GEL.stops, beads: about.map }])
-      glass.wake()
+      studio.wake()
       setState({ good: true, text: `Valid. ${about.vars.length} variables, ${about.params.length} parameters.` })
     }, 220)
     return () => {
@@ -73,7 +74,8 @@ export default function Write() {
   }, [studio, client, text])
 
   return (
-    <section className="write" id="write" data-tone="day" ref={room}>
+    <section className="write" id="write" data-tone="day" ref={touch ? null : room}>
+      {touch && <canvas ref={room} className="orbit" aria-hidden="true" />}
       <div className="write-panel under-nav" data-glass="panel">
         <h2>Write your own equations</h2>
         <p>
