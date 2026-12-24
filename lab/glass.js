@@ -53,15 +53,19 @@ class Spring {
 export class Glass {
   /**
    * @param {HTMLCanvasElement} canvas Fills the window, behind the page.
-   * @param {{ orb?: boolean }} options `orb` puts a drop of glass at the pointer.
+   * @param {{ orb?: boolean, root?: HTMLElement }} options `orb` puts a drop of glass at the
+   *   pointer. `root` limits the glass to one element, which the canvas then has to fill.
    */
-  constructor(canvas, { orb = false } = {}) {
+  constructor(canvas, { orb = false, root = null } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })
     if (!gl) throw new Error('This browser does not support WebGL 2.')
     this.canvas = canvas
     this.gl = gl
     /** How far the top of the canvas lies above the top of the window. */
     this.lead = 0
+    /** The same from the left. */
+    this.inset = 0
+    this.root = root
     this.time = 0
     this.calm = matchMedia('(prefers-reduced-motion: reduce)')
     this.pointer = { x: -1e4, y: -1e4 }
@@ -117,10 +121,11 @@ export class Glass {
    * the window comes near its edge.
    */
   #roam() {
-    this.roams = matchMedia('(pointer: coarse)').matches
-    document.documentElement.classList.toggle('roams', this.roams)
-    // A canvas twice as tall has to make do with fewer pixels.
-    this.sharp = this.roams ? 1.5 : 2
+    // The canvas of one element is part of the page already.
+    this.roams = !this.root && matchMedia('(pointer: coarse)').matches
+    if (!this.root) document.documentElement.classList.toggle('roams', this.roams)
+    // A canvas larger than the window has to make do with fewer pixels.
+    this.sharp = this.roams || this.root ? 1.5 : 2
     this.spot = 0
     this.last = { y: scrollY, down: true, time: -1e4 }
     // Leave the graphics chip to the page from the moment a finger lands.
@@ -129,6 +134,11 @@ export class Glass {
 
   /** Call once before each frame. Returns true if the canvas moved and has to be drawn now. */
   follow() {
+    if (this.root) {
+      const { left, top } = this.canvas.getBoundingClientRect()
+      this.inset = -left
+      this.lead = -top
+    }
     if (!this.roams) return false
     const { canvas, last } = this
     const y = scrollY
@@ -155,7 +165,7 @@ export class Glass {
   }
 
   /** Whether a rectangle of the window lies on the canvas. */
-  #sees({ top, bottom }) {
+  sees({ top, bottom }) {
     return bottom + this.lead > -60 && top + this.lead < this.canvas.clientHeight + 60
   }
 
@@ -163,7 +173,7 @@ export class Glass {
   #follow() {
     const scan = () => {
       const seen = new Set()
-      for (const el of document.querySelectorAll('[data-glass], [data-drop], [data-slide], [data-liquid]')) {
+      for (const el of (this.root ?? document).querySelectorAll('[data-glass], [data-drop], [data-slide], [data-liquid]')) {
         seen.add(el)
         if (!this.parts.has(el)) this.parts.set(el, new Part(el))
       }
@@ -171,7 +181,7 @@ export class Glass {
     }
     scan()
     this.watch = new MutationObserver(scan)
-    this.watch.observe(document.body, { childList: true, subtree: true })
+    this.watch.observe(this.root ?? document.body, { childList: true, subtree: true })
   }
 
   stop() {
@@ -196,7 +206,7 @@ export class Glass {
     if (canvas.width === w && canvas.height === h && this.under) return
     canvas.width = w
     canvas.height = h
-    for (const old of [this.under, this.over, this.top, this.past]) {
+    for (const old of [this.under, this.over, this.top, this.past, this.pool]) {
       if (old) {
         gl.deleteFramebuffer(old.frame)
         gl.deleteTexture(old.color)
@@ -207,6 +217,7 @@ export class Glass {
       this.raw.parts.forEach((r) => gl.deleteRenderbuffer(r))
     }
     this.past = null
+    this.pool = null
     this.fading = 0
     this.under = layer(gl, w, h)
     this.over = layer(gl, w, h)
@@ -249,7 +260,7 @@ export class Glass {
     if (!this.calm.matches) this.time += dt
     this.#size()
     const { width: w, height: h } = this.canvas
-    for (const p of this.parts.values()) p.update(dt, this.pointer, (r) => this.#sees(r))
+    for (const p of this.parts.values()) p.update(dt, this.pointer, (r) => this.sees(r))
     this.orb?.update(dt, this.pointer, this.calm.matches)
     const parts = [...this.parts.values()].filter((p) => p.seen)
 
@@ -262,7 +273,7 @@ export class Glass {
     for (const draw of this.scenes) draw(this.raw.frame, this.ratio, dt)
     this.#flat(this.raw.frame)
     this.#past(dt)
-    for (const p of parts) if (p.liquid && !p.inside) this.#liquid(p)
+    for (const p of parts) if (p.liquid && !p.inside) this.root ? this.#pool(p) : this.#liquid(p)
     this.ink?.draw()
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.raw.frame)
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.under.frame)
@@ -332,8 +343,9 @@ export class Glass {
     const p = this.programs[name]
     gl.useProgram(p.id)
     gl.bindVertexArray(this.quad)
-    gl.uniform2f(p.at('uView'), this.canvas.width, this.canvas.height)
-    gl.uniform4f(p.at('uBox'), (x + w / 2) * ratio, (y + this.lead + h / 2) * ratio, (w / 2) * ratio, (h / 2) * ratio)
+    const { width, height } = this.small ?? this.canvas
+    gl.uniform2f(p.at('uView'), width, height)
+    gl.uniform4f(p.at('uBox'), (x + this.inset + w / 2) * ratio, (y + this.lead + h / 2) * ratio, (w / 2) * ratio, (h / 2) * ratio)
     gl.uniform1f(p.at('uSpread'), spread * ratio)
     return p
   }
@@ -381,6 +393,28 @@ export class Glass {
     gl.uniform4f(p.at('uTint'), body, body, body, mix(0.17, 0.13, tone))
     gl.uniform1f(p.at('uShow'), part.show)
     this.cover()
+  }
+
+  /** The liquid has no sharp detail, so a phone draws it small and stretches it over the canvas. */
+  #pool(part) {
+    const { gl, ratio, canvas } = this
+    const size = 0.2
+    const w = Math.round(canvas.width * size)
+    const h = Math.round(canvas.height * size)
+    this.pool ??= layer(gl, w, h)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pool.frame)
+    gl.viewport(0, 0, w, h)
+    this.ratio = ratio * size
+    this.small = { width: w, height: h }
+    this.#liquid(part)
+    this.ratio = ratio
+    this.small = null
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.raw.frame)
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.bindTexture(gl.TEXTURE_2D, this.pool.color)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    this.#paste(this.pool)
   }
 
   #liquid(part) {

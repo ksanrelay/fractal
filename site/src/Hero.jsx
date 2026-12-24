@@ -1,7 +1,12 @@
+import { useRef } from 'react'
+import { usePane } from './glass.jsx'
 import { LAB } from './links.js'
+import { touch } from './rest.js'
 
 /** At least a billion steps of the Clifford map with the values it has in the lab, turned upright. */
 export default function Hero() {
+  const pane = useRef(null)
+  usePane(pane)
   return (
     <section className="hero" data-tone="night">
       <img
@@ -18,6 +23,7 @@ export default function Hero() {
         <h1 data-ink>Find where order ends</h1>
         <p data-ink>An open-source laboratory for chaos. This is two equations, repeated a billion times.</p>
         <div className="actions under-nav">
+          {touch && <canvas ref={pane} className="pane" aria-hidden="true" />}
           <a className="solid" href={LAB}>
             Open the lab
           </a>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Client } from '@lab/client.js'
 import { find } from '@lab/gels.js'
-import { calm, useStudio } from './glass.jsx'
+import { calm, usePane, useStudio } from './glass.jsx'
 import { GUIDE, LAB } from './links.js'
 import { touch } from './rest.js'
 
@@ -26,17 +26,19 @@ const pack = (text) =>
 
 export default function Write() {
   const room = useRef(null)
+  const pane = useRef(null)
+  const glass = usePane(pane, { day: true })
   const [text, setText] = useState(FIRST)
   const [state, setState] = useState({ good: true, text: 'Edit a number to see the orbit change.' })
   const [client, setClient] = useState(null)
-  const studio = useStudio(room, { day: true }, (s, dt, box) => {
+  const studio = useStudio(glass, room, { day: true }, (s, dt, box) => {
     if (!calm()) {
       s.angle += dt * 0.12
       s.head = ((s.head < 0 ? 0 : s.head) + dt * 0.03) % 1.03
     }
     const wide = box.width > 900
-    // On a phone the orbit has a canvas to itself, above the panel.
-    s.shift = touch ? [0, 0] : wide ? [0.38, 0] : [0, 0.52]
+    // On a phone the orbit stands above the panel, and its reflection reaches under the glass.
+    s.shift = touch ? [0, 180 / box.height] : wide ? [0.38, 0] : [0, 0.52]
     s.distance = touch || wide ? 7.2 : 13
     return !calm()
   })
@@ -75,7 +77,8 @@ export default function Write() {
 
   return (
     <section className="write" id="write" data-tone="day" ref={touch ? null : room}>
-      {touch && <canvas ref={room} className="orbit" aria-hidden="true" />}
+      {touch && <canvas ref={pane} className="pane" aria-hidden="true" />}
+      {touch && <div ref={room} className="orbit" />}
       <div className="write-panel under-nav" data-glass="panel">
         <h2>Write your own equations</h2>
         <p>

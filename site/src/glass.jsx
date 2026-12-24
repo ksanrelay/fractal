@@ -16,7 +16,7 @@ export function GlassPage({ children }) {
 
   useEffect(() => {
     // A canvas that is drawn by script cannot keep up with a finger. Phones and tablets show
-    // the words and pictures themselves, and `style.css` gives them panels to match.
+    // the words and pictures themselves, and use `usePane` for their glass.
     if (touch) return
     let made
     try {
@@ -105,28 +105,72 @@ export function GlassPage({ children }) {
 }
 
 /**
- * Puts a studio behind an element, or into it if it is a canvas. `tick(studio, dt, box)` runs before each frame that shows it,
- * and returns false once nothing moves any more.
+ * The glass for one part of the page. That is the shared canvas, or on a phone a canvas that
+ * fills the parent element. It lies in the page and is drawn only while the page rests, so
+ * scrolling moves a finished picture and draws nothing.
+ */
+export function usePane(canvas, { day = false } = {}) {
+  const shared = useGlass()
+  const [pane, setPane] = useState(null)
+  useEffect(() => {
+    if (!touch) return
+    const el = canvas.current
+    const root = el.parentElement
+    let made
+    try {
+      made = new Glass(el, { root })
+    } catch {
+      // The solid surfaces from `style.css` stay.
+      return
+    }
+    made.room = day ? 1 : 0
+    const { wake, stop } = atRest(el, (dt) => {
+      made.moving = false
+      made.follow()
+      made.frame(dt)
+      return made.moving || made.busy
+    })
+    made.wake = wake
+    root.classList.add('glazed')
+    // Phones take graphics memory back from pages in the background.
+    const lost = () => root.classList.remove('glazed')
+    el.addEventListener('webglcontextlost', lost)
+    // The first call comes at once, and draws the first picture.
+    const size = new ResizeObserver(wake)
+    size.observe(el)
+    setPane(made)
+    return () => {
+      stop()
+      size.disconnect()
+      el.removeEventListener('webglcontextlost', lost)
+      lost()
+      made.stop()
+    }
+  }, [])
+  return shared ?? pane
+}
+
+/**
+ * Puts a studio behind an element. `tick(studio, dt, box)` runs before each frame that shows
+ * it, and returns false once nothing moves any more.
  * Returns the studio, or null until it is ready.
  */
-export function useStudio(place, options, tick) {
-  const glass = useGlass()
+export function useStudio(glass, place, options, tick) {
   const [studio, setStudio] = useState(null)
   const step = useRef(tick)
   useEffect(() => {
     step.current = tick
   })
   useEffect(() => {
-    if (touch) return alone(place.current, options, step, setStudio)
     if (!glass) return
     const made = new Studio(glass.gl, options)
     const scene = (target, ratio, dt) => {
       const r = place.current?.getBoundingClientRect()
-      if (!r || r.bottom <= 0 || r.top >= innerHeight) return
+      if (!r || !glass.sees(r)) return
       if (step.current(made, dt, r) !== false) glass.moving = true
       made.render({
         x: Math.round(r.left * ratio),
-        y: Math.round(glass.canvas.height - r.bottom * ratio),
+        y: Math.round(glass.canvas.height - (r.bottom + glass.lead) * ratio),
         w: Math.round(r.width * ratio),
         h: Math.round(r.height * ratio),
       }, target)
@@ -138,27 +182,4 @@ export function useStudio(place, options, tick) {
     // The studio is made once per place.
   }, [glass])
   return studio
-}
-
-/** A studio on a canvas of its own, which scrolls with the page. */
-function alone(canvas, options, step, ready) {
-  let studio
-  try {
-    studio = new Studio(canvas, options)
-  } catch {
-    return
-  }
-  const { wake, stop } = atRest(canvas, (dt) => {
-    const w = canvas.clientWidth
-    const h = canvas.clientHeight
-    const ratio = Math.min(devicePixelRatio || 1, 2)
-    const size = { width: Math.round(w * ratio), height: Math.round(h * ratio) }
-    if (canvas.width !== size.width || canvas.height !== size.height) Object.assign(canvas, size)
-    const more = step.current(studio, dt, { width: w, height: h })
-    studio.render(undefined, null, dt)
-    return more
-  })
-  studio.wake = wake
-  ready(studio)
-  return stop
 }
