@@ -46,10 +46,10 @@ export class Ink {
 
   draw() {
     const { glass } = this
-    const { gl, ratio } = glass
+    const { gl, ratio, lead } = glass
     for (const [el, mark] of this.#marks) {
       const r = el.getBoundingClientRect()
-      const near = r.width > 0 && r.bottom > 0 && r.top < innerHeight
+      const near = r.width > 0 && glass.sees(r)
       if (!near) {
         // Give the memory back once the element is far away.
         if (mark.texture && (r.bottom < -innerHeight * 2 || r.top > innerHeight * 3)) {
@@ -67,7 +67,7 @@ export class Ink {
       }
       const w = Math.ceil(r.width * ratio) / ratio
       const h = Math.ceil(r.height * ratio) / ratio
-      const p = glass.use('ink', { x: Math.round(r.left * ratio) / ratio, y: Math.round(r.top * ratio) / ratio, w, h }, 0)
+      const p = glass.use('ink', { x: Math.round(r.left * ratio) / ratio, y: Math.round((r.top + lead) * ratio) / ratio - lead, w, h }, 0)
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, mark.texture)
       gl.uniform1i(p.at('uInk'), 0)

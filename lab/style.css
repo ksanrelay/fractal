@@ -58,6 +58,11 @@ h2 { font-size: 14px; font-weight: 550; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; }
+.roams body { position: relative; }
+/* Where a finger scrolls, the canvas lies in the page. `glass.js` moves it along. */
+.roams #stage { position: absolute; inset: 0 auto auto 0; height: 200vh; height: 200lvh; max-height: 100%; }
+/* The page stays still under an open sheet. */
+.roams body:has(.sheet[open]) { overflow: hidden; }
 .room {
   position: relative;
   height: 100%;
@@ -213,15 +218,15 @@ select option { color: #000; background: #fff; }
 
 @media (max-width: 1120px), (max-height: 640px) {
   body { height: auto; overflow: auto; }
-  .room { height: auto; grid-template: 'bar tools' 52px '. .' calc(62dvh - 100px) 'prints prints' 300px 'controls readout' auto / 1fr 1fr; }
-  .hold { height: 62dvh; bottom: auto; }
+  .room { height: auto; grid-template: 'bar tools' 52px '. .' calc(62svh - 100px) 'prints prints' 300px 'controls readout' auto / 1fr 1fr; }
+  .hold { height: 62svh; bottom: auto; }
   .motion { grid-area: 2 / 1 / 3 / 3; }
   .menu { grid-area: 2 / 2; }
-  .editor { grid-area: 2 / 1 / 5 / 3; width: auto; min-height: 80dvh; align-self: start; }
+  .editor { grid-area: 2 / 1 / 5 / 3; width: auto; min-height: 80svh; align-self: start; }
   .room.editing .print, .room.editing .readout, .room.editing .motion { opacity: 0; visibility: hidden; }
 }
 @media (max-width: 700px) {
-  .room { --gap: 10px; grid-template: 'bar bar' 52px 'tools tools' 52px '. .' calc(58dvh - 110px) 'prints prints' 320px 'controls controls' auto 'readout readout' auto / 1fr 1fr; }
+  .room { --gap: 10px; grid-template: 'bar bar' 52px 'tools tools' 52px '. .' calc(58svh - 110px) 'prints prints' 320px 'controls controls' auto 'readout readout' auto / 1fr 1fr; }
   .tools { justify-self: start; }
   .motion { grid-area: 3 / 1 / 4 / 3; }
   .menu { grid-area: 3 / 1; justify-self: start; }

@@ -47,6 +47,10 @@ html:not(.glass-on) [data-glass='panel'], html:not(.glass-on) [data-glass='nav']
 .glass-on img[data-ink], .glass-on canvas[data-ink] { opacity: 0; }
 
 .stage { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
+.roams { scroll-behavior: smooth; }
+.roams body { position: relative; }
+/* Where a finger scrolls, the canvas lies in the page. `glass.js` moves it along. */
+.roams .stage { position: absolute; inset: 0 auto auto 0; height: 200vh; height: 200lvh; max-height: 100%; }
 .light { position: absolute; inset: 0; pointer-events: none; }
 
 h1, h2 { font-weight: 550; letter-spacing: -0.04em; line-height: 1.02; text-wrap: balance; }
@@ -86,6 +90,8 @@ code, pre { font-family: var(--code); }
   border-radius: 30px;
   transition: color 0.3s, opacity 0.35s, visibility 0.35s;
 }
+.nav canvas { display: none; }
+.roams .nav canvas { display: block; position: absolute; z-index: -1; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); pointer-events: none; }
 .nav.away { opacity: 0; visibility: hidden; }
 .nav a { text-decoration: none; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .nav .brand { display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 600; letter-spacing: -0.025em; }
@@ -214,6 +220,7 @@ code, pre { font-family: var(--code); }
 }
 @media (prefers-reduced-motion: reduce) {
   .solid, .nav { transition: none; }
+  .roams { scroll-behavior: auto; }
 }
 
 @media (max-width: 389px) {

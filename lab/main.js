@@ -154,8 +154,13 @@ function frame(time) {
   studio.shine += ((motion ? 1 : 0) - studio.shine) * pull(6, dt)
   if (growing || studio.shine < 0.01) studio.head = -1
   else studio.head = ((studio.head < 0 ? 0 : studio.head) + dt * 0.022) % 1.03
-  fresh -= dt
-  if (!(pace || spin || far > 2e-4 || growing || holding || glass.busy || fresh > 0) || document.hidden) return
+  const moved = glass.follow()
+  const { rolling } = glass
+  if (!rolling) fresh -= dt
+  // On a small screen the picture can be scrolled out of the window. Then its motion can wait.
+  const shown = !glass.roams || hold.getBoundingClientRect().bottom > 0
+  const moving = shown && (pace || spin || far > 2e-4 || growing)
+  if (document.hidden || !(moved || (!rolling && (moving || holding || glass.busy || fresh > 0)))) return
   glass.frame(dt)
 }
 
@@ -171,13 +176,15 @@ glass.scenes.add((target, ratio, dt) => {
     studio.render({ x: 0, y: 0, w: width, h: height }, target, dt)
   } else {
     // On a small screen the picture scrolls away with the page.
-    const tall = Math.round(h * 0.62 * ratio)
+    const tall = Math.round(hold.offsetHeight * ratio)
+    const gone = Math.round((scrollY - glass.lead) * ratio)
+    if (gone >= tall) return
     studio.shift = [0, 0]
-    studio.render({ x: 0, y: height - tall + Math.round(scrollY * ratio), w: width, h: tall }, target, dt)
+    studio.render({ x: 0, y: height - tall + gone, w: width, h: tall }, target, dt)
   }
 })
 addEventListener('pointermove', () => wake(0.3))
-addEventListener('scroll', () => wake(0.3), { passive: true })
+if (!glass.roams) addEventListener('scroll', () => wake(0.3), { passive: true })
 
 let holding = false
 let moved = 0
