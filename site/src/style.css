@@ -131,7 +131,7 @@ code, pre { font-family: var(--code); }
   width: min(100% - 16px, (100svh - 284px) * 0.8389);
   height: auto;
 }
-.pitch h1 { font-size: clamp(46px, 5.6vw, 92px); line-height: 0.96; letter-spacing: -0.052em; }
+.pitch h1 { font-size: clamp(min(46px, 11.8vw), 5.6vw, 92px); line-height: 0.96; letter-spacing: -0.052em; }
 .pitch p { margin-top: 20px; max-width: 52ch; color: var(--soft); font-size: 18px; }
 .pitch .actions { position: relative; margin-top: 28px; pointer-events: auto; width: fit-content; }
 
@@ -242,8 +242,8 @@ code, pre { font-family: var(--code); }
 
 /* A wide window has room for the picture beside the words. */
 @media (min-width: 761px) and (min-aspect-ratio: 1/1) {
-  .hero > img { top: 50%; left: auto; right: calc(var(--edge) * 1.5); translate: 0 -50%; width: auto; height: min(100% - 28px, 64vw); }
-  .pitch { width: min(620px, 42vw); }
+  .hero > img { top: 50%; left: auto; right: calc(var(--edge) * 1.5); translate: 0 -50%; width: auto; height: min(100% - 28px, 58vw); }
+  .pitch { width: min(720px, 42vw); }
 }
 
 @media (max-width: 389px) {

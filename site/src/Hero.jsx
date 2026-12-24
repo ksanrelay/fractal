@@ -20,8 +20,8 @@ export default function Hero() {
         data-lens
       />
       <div className="pitch">
-        <h1 data-ink>Find where order ends</h1>
-        <p data-ink>An open-source laboratory for chaos. This is two equations, repeated a billion times.</p>
+        <h1 data-ink>The mathematics of chaos</h1>
+        <p data-ink>An open-source lab for nonlinear systems. This is two equations, run a billion times.</p>
         <div className="actions under-nav">
           {touch && <canvas ref={pane} className="pane" aria-hidden="true" />}
           <a className="solid" href={LAB}>
