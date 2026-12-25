@@ -42,6 +42,7 @@ export default function Nav() {
         <a href="#systems">Systems</a>
         <a href="#write">Equations</a>
         <a href="#install">Install</a>
+        <a href="/fractals/">Fractals</a>
         <a href={REPO}>GitHub</a>
       </div>
       <a className="solid" href={LAB}>

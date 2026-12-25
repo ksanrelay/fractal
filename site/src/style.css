@@ -213,6 +213,24 @@ code, pre { font-family: var(--code); }
 .legal section a { text-underline-offset: 3px; }
 .legal section a:hover { color: var(--accent); }
 
+/* The guide to fractals, on the same page layout */
+
+.guide section p + p, .guide section ul + p { margin-top: 14px; }
+.guide section { margin-top: 64px; }
+.guide section h2 { font-size: clamp(26px, 2.4vw, 34px); letter-spacing: -0.03em; }
+.guide figure { margin-top: 36px; }
+.guide img { display: block; width: 100%; height: auto; }
+.guide figcaption { margin-top: 10px; color: var(--soft); font-size: 15px; }
+.guide figcaption strong { color: var(--ink); font-weight: 550; }
+.pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 28px; }
+.pictures figure { margin-top: 20px; }
+.guide section :is(.pictures, .table) + p { margin-top: 28px; }
+.table { margin-top: 28px; overflow-x: auto; }
+.table table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.table caption { padding-bottom: 10px; color: var(--soft); font-size: 15px; text-align: left; }
+.table :is(th, td) { padding: 10px 16px 10px 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.table thead th { font-weight: 550; }
+
 @media (max-width: 1080px) {
   .gallery ul { grid-template-columns: repeat(3, 1fr); }
 }

@@ -22,18 +22,23 @@ try {
   const { SYSTEMS } = await vite.ssrLoadModule('/src/systems.js')
 
   const EMPTY = '<div id="root"></div>'
-  for (const page of ['', ...LEGAL]) {
+  for (const page of ['', 'fractals', ...LEGAL]) {
     const file = at(page ? `${page}/index.html` : 'index.html')
     const html = readFileSync(file, 'utf8')
     if (!html.includes(EMPTY)) throw new Error(`No empty root in ${file.pathname}`)
     writeFileSync(file, html.replace(EMPTY, () => `<div id="root">${render(page)}</div>`))
   }
 
-  const pictures = ['hero-large', ...SYSTEMS.map(({ id }) => `systems/${id}`)]
-    .map((name) => `\n    <image:image><image:loc>${HOME}/${name}.webp</image:loc></image:image>`)
-    .join('')
-  const urls = ['', 'lab/', ...LEGAL.map((page) => `${page}/`)]
-    .map((path) => `  <url>\n    <loc>${HOME}/${path}</loc>${path ? '' : pictures}\n  </url>`)
+  const PICTURES = {
+    '': ['hero-large', ...SYSTEMS.map(({ id }) => `systems/${id}`)],
+    'fractals/': ['mandelbrot', 'koch', 'sierpinski', 'fern'].map((name) => `fractals/${name}`),
+  }
+  const pictures = (path) =>
+    (PICTURES[path] ?? [])
+      .map((name) => `\n    <image:image><image:loc>${HOME}/${name}.webp</image:loc></image:image>`)
+      .join('')
+  const urls = ['', 'lab/', 'fractals/', ...LEGAL.map((page) => `${page}/`)]
+    .map((path) => `  <url>\n    <loc>${HOME}/${path}</loc>${pictures(path)}\n  </url>`)
     .join('\n')
   writeFileSync(
     at('sitemap.xml'),

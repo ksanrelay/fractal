@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-const PAGES = ['.', 'privacy', 'terms', 'disclaimer']
+const PAGES = ['.', 'fractals', 'privacy', 'terms', 'disclaimer']
 const lab = fileURLToPath(new URL('../lab', import.meta.url))
 const TYPES = {
   '.html': 'text/html',

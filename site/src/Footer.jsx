@@ -5,6 +5,7 @@ const COLUMNS = [
     'Fractal',
     [
       ['Open the lab', LAB],
+      ['What is a fractal?', '/fractals/'],
       ['Download', RELEASES],
       ['Language guide', GUIDE],
       ['Source code', REPO],

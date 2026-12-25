@@ -173,6 +173,7 @@ v0.1.0.
   errors, the clock of driven systems, angles, closed paths
 - [x] Footer, privacy policy, terms of use and disclaimer
 - [x] Search: every page is written out as HTML by `site/prerender.js`, with a sitemap and structured data
+- [x] A guide at `/fractals/` that answers the search "what is a fractal", with dimensions measured by the engine
 - [ ] Safari, Firefox and a real phone
 - [x] Release `v0.2.0`
 
