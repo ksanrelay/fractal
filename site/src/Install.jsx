@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { usePane } from './glass.jsx'
 import { LAB, RELEASES } from './links.js'
-import { touch } from './rest.js'
 
 const COMMAND = 'cargo install --git https://github.com/ksanrelay/fractal'
 const USES = [
@@ -25,7 +24,7 @@ export default function Install() {
   }
   return (
     <section className="install" id="install" data-tone="night">
-      {touch && <canvas ref={pane} className="pane" aria-hidden="true" />}
+      <canvas ref={pane} className="pane" aria-hidden="true" />
       <div className="light" data-liquid="fade" aria-hidden="true" />
       <div className="install-panel under-nav" data-glass="panel">
         <header>

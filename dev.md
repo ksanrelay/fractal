@@ -172,6 +172,7 @@ v0.1.0.
 - [x] Figures checked against published values and independent calculations: longer runs, standard
   errors, the clock of driven systems, angles, closed paths
 - [x] Footer, privacy policy, terms of use and disclaimer
+- [x] Search: every page is written out as HTML by `site/prerender.js`, with a sitemap and structured data
 - [ ] Safari, Firefox and a real phone
 - [x] Release `v0.2.0`
 

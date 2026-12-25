@@ -3,20 +3,112 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Fractal, a laboratory for nonlinear dynamics</title>
-  <meta name="description" content="An open-source lab for chaotic systems by Ksan Relay. Simulate chaotic systems, measure Lyapunov exponents and map bifurcations in your browser or on your own machine.">
+  <title>Fractal: chaos theory simulator and nonlinear dynamics lab</title>
+  <meta name="description" content="Free, open-source chaos theory simulator. Explore the Lorenz attractor and 14 more systems in 3D, plot bifurcation diagrams and measure Lyapunov exponents.">
+  <meta name="robots" content="max-image-preview:large">
   <meta name="theme-color" content="#000000">
   <link rel="canonical" href="https://fractal.ksanrelay.in/">
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="preload" as="image" href="/hero.webp" imagesrcset="/hero.webp 1140w, /hero-large.webp 2160w" imagesizes="(min-width: 761px) and (min-aspect-ratio: 1/1) 80vh, 88vw">
+  <link rel="preload" href="../lab/geist.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" as="image" fetchpriority="high" href="/hero.webp" imagesrcset="/hero.webp 1140w, /hero-large.webp 2160w" imagesizes="(min-width: 761px) and (min-aspect-ratio: 1/1) 80vh, 88vw">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fractal">
   <meta property="og:url" content="https://fractal.ksanrelay.in/">
-  <meta property="og:title" content="Fractal, a laboratory for nonlinear dynamics">
+  <meta property="og:title" content="Fractal: chaos theory simulator and nonlinear dynamics lab">
   <meta property="og:description" content="Simulate chaotic systems, measure them and map where they change. Open source, and it runs on your machine.">
   <meta property="og:image" content="https://fractal.ksanrelay.in/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Clifford map in rose light on black, beside the words: The mathematics of chaos">
   <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://fractal.ksanrelay.in/#website",
+        "name": "Fractal",
+        "alternateName": [
+          "Fractal by Ksan Relay",
+          "fractal.ksanrelay.in"
+        ],
+        "url": "https://fractal.ksanrelay.in/",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://www.ksanrelay.in/#organization"
+        }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://www.ksanrelay.in/#organization",
+        "name": "Ksan Relay",
+        "url": "https://www.ksanrelay.in/",
+        "logo": "https://www.ksanrelay.in/favicon.svg",
+        "sameAs": [
+          "https://github.com/ksanrelay",
+          "https://www.linkedin.com/company/ksan-relay"
+        ]
+      },
+      {
+        "@type": [
+          "SoftwareApplication",
+          "WebApplication"
+        ],
+        "@id": "https://fractal.ksanrelay.in/#app",
+        "name": "Fractal",
+        "url": "https://fractal.ksanrelay.in/lab/",
+        "mainEntityOfPage": "https://fractal.ksanrelay.in/",
+        "description": "An open-source laboratory for nonlinear dynamics that simulates chaotic systems, draws their orbits in 3D and measures how chaotic they are.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web browser, macOS, Linux, Windows",
+        "browserRequirements": "Requires WebGL 2 and WebAssembly",
+        "isAccessibleForFree": true,
+        "license": "https://github.com/ksanrelay/fractal/blob/main/LICENSE",
+        "downloadUrl": "https://github.com/ksanrelay/fractal/releases/latest",
+        "image": "https://fractal.ksanrelay.in/share.jpg",
+        "featureList": [
+          "Lyapunov exponents and Kaplan-Yorke dimension",
+          "Bifurcation diagrams",
+          "Poincaré sections",
+          "Box-counting and correlation dimension",
+          "Fifteen built-in systems, including the Lorenz attractor and the double pendulum",
+          "Custom systems from your own equations"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": 0,
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@id": "https://www.ksanrelay.in/#organization"
+        },
+        "publisher": {
+          "@id": "https://www.ksanrelay.in/#organization"
+        }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://fractal.ksanrelay.in/#code",
+        "name": "Fractal",
+        "codeRepository": "https://github.com/ksanrelay/fractal",
+        "programmingLanguage": [
+          "Rust",
+          "JavaScript"
+        ],
+        "license": "https://github.com/ksanrelay/fractal/blob/main/LICENSE",
+        "targetProduct": {
+          "@id": "https://fractal.ksanrelay.in/#app"
+        },
+        "author": {
+          "@id": "https://www.ksanrelay.in/#organization"
+        }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <div id="root"></div>

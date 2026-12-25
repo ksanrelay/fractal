@@ -77,8 +77,8 @@ export default function Write() {
 
   return (
     <section className="write" id="write" data-tone="day" ref={touch ? null : room}>
-      {touch && <canvas ref={pane} className="pane" aria-hidden="true" />}
-      {touch && <div ref={room} className="orbit" />}
+      <canvas ref={pane} className="pane" aria-hidden="true" />
+      <div ref={touch ? room : null} className="orbit" />
       <div className="write-panel under-nav" data-glass="panel">
         <h2>Write your own equations</h2>
         <p>
